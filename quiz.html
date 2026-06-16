@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VDAT Flashcards</title>
+<style>
+  :root {
+    --bg: #14151a;
+    --surface: #1e2028;
+    --surface-2: #262932;
+    --border: rgba(255,255,255,0.08);
+    --text: #e8e9ed;
+    --dim: #9aa0ad;
+    --accent: #8b7cff;
+    --accent-soft: rgba(139,124,255,0.15);
+    --gold: #f5c451;
+    --green: #4ade80;
+    --red: #f87171;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .hidden { display: none !important; }
+
+  /* ---- Start screen ---- */
+  .brand { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .brand h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+  .brand .pill {
+    font-size: 0.72rem; font-weight: 600; color: var(--accent);
+    background: var(--accent-soft); padding: 2px 9px; border-radius: 999px;
+  }
+  .lead { color: var(--dim); font-size: 0.95rem; margin-bottom: 22px; }
+  .lead b { color: var(--text); font-weight: 600; }
+
+  .section-label {
+    font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--dim); font-weight: 600; margin: 22px 0 10px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); padding: 8px 14px; border-radius: 999px;
+    font-size: 0.88rem; cursor: pointer; transition: all .15s ease;
+    font-family: inherit; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .count { opacity: .6; font-size: 0.8rem; }
+  .chip.on .count { opacity: .85; }
+  .chip .star { color: var(--gold); }
+  .chip.on .star { color: #fff; }
+
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .toggle {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    font-size: 0.9rem; color: var(--text); user-select: none;
+    border: 1px solid var(--border); background: var(--surface);
+    padding: 8px 14px; border-radius: 999px; transition: all .15s ease;
+  }
+  .toggle:hover { border-color: var(--accent); }
+  .toggle input { display: none; }
+  .toggle .box {
+    width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--dim);
+    display: grid; place-items: center; transition: all .15s ease;
+  }
+  .toggle input:checked + .box { background: var(--accent); border-color: var(--accent); }
+  .toggle input:checked + .box::after { content: "✓"; font-size: 11px; color: #fff; }
+
+  .start-btn {
+    margin-top: 28px; width: 100%; padding: 16px; border: none; border-radius: var(--radius);
+    background: var(--accent); color: #fff; font-size: 1.05rem; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: filter .15s ease;
+  }
+  .start-btn:hover { filter: brightness(1.08); }
+  .start-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .footer-link {
+    margin-top: 18px; text-align: center; font-size: 0.82rem; color: var(--dim);
+  }
+  .footer-link button {
+    background: none; border: none; color: var(--dim); cursor: pointer;
+    text-decoration: underline; font-family: inherit; font-size: inherit;
+  }
+  .footer-link button:hover { color: var(--red); }
+
+  /* ---- Quiz screen ---- */
+  .topbar { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .progress { flex: 1; height: 7px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .progress .fill { height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .35s ease; }
+  .exit-btn {
+    background: none; border: none; color: var(--dim); cursor: pointer;
+    font-size: 1.3rem; line-height: 1; padding: 4px; font-family: inherit;
+  }
+  .exit-btn:hover { color: var(--text); }
+  .stats-row {
+    display: flex; gap: 16px; font-size: 0.82rem; color: var(--dim);
+    margin-bottom: 22px;
+  }
+  .stats-row .ok { color: var(--green); }
+  .stats-row .no { color: var(--red); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px 26px;
+    flex: 1; display: flex; flex-direction: column;
+    animation: pop .25s ease;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .card-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .badge {
+    font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    background: var(--surface-2); color: var(--dim);
+  }
+  .badge.author { color: var(--accent); background: var(--accent-soft); }
+  .badge.star { color: var(--gold); }
+  .q {
+    font-size: 1.42rem; font-weight: 600; letter-spacing: -0.01em;
+    line-height: 1.35; margin-bottom: 4px;
+  }
+  .reveal-hint { margin-top: auto; padding-top: 24px; color: var(--dim); font-size: 0.85rem; text-align: center; }
+  .answer {
+    margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--border);
+    animation: fade .3s ease;
+  }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .answer .a-label {
+    font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--green); font-weight: 600; margin-bottom: 8px;
+  }
+  .answer .a-text { font-size: 1.08rem; line-height: 1.55; color: var(--text); }
+
+  .actions { display: flex; gap: 12px; margin-top: 22px; }
+  .act {
+    flex: 1; padding: 15px; border-radius: var(--radius); border: 1px solid var(--border);
+    font-size: 0.98rem; font-weight: 600; cursor: pointer; font-family: inherit;
+    transition: all .15s ease; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .act .key { font-size: 0.72rem; font-weight: 500; opacity: .6; }
+  .act.no { background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.3); color: var(--red); }
+  .act.no:hover { background: rgba(248,113,113,0.18); }
+  .act.ok { background: rgba(74,222,128,0.1); border-color: rgba(74,222,128,0.3); color: var(--green); }
+  .act.ok:hover { background: rgba(74,222,128,0.18); }
+  .reveal-btn {
+    margin-top: 22px; width: 100%; padding: 15px; border-radius: var(--radius);
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    font-size: 0.98rem; font-weight: 600; cursor: pointer; font-family: inherit;
+    transition: all .15s ease;
+  }
+  .reveal-btn:hover { border-color: var(--accent); }
+  .reveal-btn .key { opacity: .55; font-weight: 500; margin-left: 6px; font-size: 0.82rem; }
+
+  /* ---- Done screen ---- */
+  .done { text-align: center; padding-top: 40px; }
+  .done h2 { font-size: 1.6rem; margin-bottom: 8px; }
+  .done .sub { color: var(--dim); margin-bottom: 28px; }
+  .scorecard {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    margin-bottom: 28px;
+  }
+  .stat-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 12px;
+  }
+  .stat-box .num { font-size: 1.8rem; font-weight: 700; }
+  .stat-box .lbl { font-size: 0.78rem; color: var(--dim); margin-top: 2px; }
+  .stat-box.ok .num { color: var(--green); }
+  .stat-box.no .num { color: var(--red); }
+  .done-actions { display: flex; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ START ============ -->
+  <div id="start" class="screen">
+    <div class="brand">
+      <h1>VDAT Flashcards</h1>
+      <span class="pill" id="total-pill">0 kort</span>
+    </div>
+    <p class="lead" id="mastery-line">Aktiv genkaldelse med spaced repetition.</p>
+
+    <div class="section-label">Hvad vil du øve?</div>
+    <div class="chips" id="mode-chips"></div>
+
+    <div class="section-label">Indstillinger</div>
+    <div class="opts">
+      <label class="toggle">
+        <input type="checkbox" id="opt-weak" checked>
+        <span class="box"></span> Svage kort først
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="opt-shuffle" checked>
+        <span class="box"></span> Bland
+      </label>
+    </div>
+
+    <div class="section-label">Antal kort</div>
+    <div class="chips" id="limit-chips">
+      <button class="chip" data-limit="20">20</button>
+      <button class="chip on" data-limit="50">50</button>
+      <button class="chip" data-limit="0">Alle</button>
+    </div>
+
+    <button class="start-btn" id="start-btn">Start øvning</button>
+    <div class="footer-link">
+      <span id="reset-info"></span>
+      <button id="reset-btn">Nulstil fremgang</button>
+    </div>
+  </div>
+
+  <!-- ============ QUIZ ============ -->
+  <div id="quiz" class="screen hidden">
+    <div class="topbar">
+      <div class="progress"><div class="fill" id="prog-fill"></div></div>
+      <button class="exit-btn" id="exit-btn" title="Afslut">✕</button>
+    </div>
+    <div class="stats-row">
+      <span id="prog-text">0 / 0 mestret</span>
+      <span class="ok" id="ok-count">✓ 0</span>
+      <span class="no" id="no-count">✗ 0</span>
+    </div>
+
+    <div class="card" id="card">
+      <div class="card-meta" id="card-meta"></div>
+      <div class="q" id="q-text"></div>
+      <div id="answer-block"></div>
+    </div>
+  </div>
+
+  <!-- ============ DONE ============ -->
+  <div id="done" class="screen hidden">
+    <div class="done">
+      <h2 id="done-title">Færdig! 🎉</h2>
+      <p class="sub" id="done-sub"></p>
+      <div class="scorecard">
+        <div class="stat-box ok"><div class="num" id="d-correct">0</div><div class="lbl">rigtige</div></div>
+        <div class="stat-box no"><div class="num" id="d-wrong">0</div><div class="lbl">forkerte</div></div>
+        <div class="stat-box"><div class="num" id="d-acc">0%</div><div class="lbl">præcision</div></div>
+      </div>
+      <div class="done-actions">
+        <button class="start-btn" id="again-btn">Øv igen</button>
+        <button class="reveal-btn" id="back-btn">Tilbage til start</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>window.QUIZ_DATA = {
+  "generated": "2026-06-16",
+  "total": 267,
+  "cards": [
+    {
+      "id": "akademikerbladet-2017-ku-microsoft-moerkelagt-q1",
+      "source": "akademikerbladet-2017-ku-microsoft-moerkelagt",
+      "author": "Akademikerbladet (2017)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er det centrale problem artiklen rejser om KU-Microsoft-kontrakten?",
+      "answer": "At kontrakten er massivt sortstreget i aktindsigten – 17 af 56 sider er fuldstændig sortstreget, og resten er næsten ulæselig. Det er umuligt at vide om KU har givet afkald på forskernes frihed."
+    },
+    {
+      "id": "akademikerbladet-2017-ku-microsoft-moerkelagt-q2",
+      "source": "akademikerbladet-2017-ku-microsoft-moerkelagt",
+      "author": "Akademikerbladet (2017)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er Heine Andersens kritik af KU-Microsoft-aftalen?",
+      "answer": "At mørkelægningens omfang svækker troværdigheden og giver mistanke om at KU har accepteret vilkår der ikke tåler offentlighedens lys. Det er ikke i overensstemmelse med god videnskabelig praksis."
+    },
+    {
+      "id": "akademikerbladet-2017-ku-microsoft-moerkelagt-q3",
+      "source": "akademikerbladet-2017-ku-microsoft-moerkelagt",
+      "author": "Akademikerbladet (2017)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er KU's begrundelse for at sortstrege så meget af kontrakten?",
+      "answer": "At Microsoft som privat virksomhed i konkurrence med andre ikke ønsker at lægge kommercielt følsomme oplysninger frem. KU koordinerer aktindsigten med Microsoft og træffer den endelige beslutning."
+    },
+    {
+      "id": "akademikerbladet-2017-ku-microsoft-moerkelagt-q4",
+      "source": "akademikerbladet-2017-ku-microsoft-moerkelagt",
+      "author": "Akademikerbladet (2017)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er spændingen mellem et offentligt universitets interesser og en privat virksomheds interesser i denne sag?",
+      "answer": "Offentlige universiteter er underlagt krav om åbenhed og aktindsigt (offentlighedsloven). Private virksomheder har legitime interesser i at beskytte kommerciel fortrolighed. Disse interesser er svære at forene."
+    },
+    {
+      "id": "anderson-2008-teoriens-afslutning-q1",
+      "source": "anderson-2008-teoriens-afslutning",
+      "author": "Anderson (2008)",
+      "topic": "Big Data & Videnskabsmetode",
+      "starred": true,
+      "question": "Hvad er Chris Andersons centrale påstand i \"The End of Theory\"?",
+      "answer": "At petabyte-mængder af data og statistiske algoritmer gør teoretiske modeller og hypoteser forældede. Korrelation er nok – vi behøver ikke forstå årsager."
+    },
+    {
+      "id": "anderson-2008-teoriens-afslutning-q2",
+      "source": "anderson-2008-teoriens-afslutning",
+      "author": "Anderson (2008)",
+      "topic": "Big Data & Videnskabsmetode",
+      "starred": true,
+      "question": "Hvad er Peter Norvigs update til George Box's maksime ifølge Anderson?",
+      "answer": "George Box sagde \"Alle modeller er forkerte, men nogle er nyttige.\" Norvig (Google) tilføjer: \"Alle modeller er forkerte, og i stigende grad kan du lykkes *uden dem*.\""
+    },
+    {
+      "id": "anderson-2008-teoriens-afslutning-q5",
+      "source": "anderson-2008-teoriens-afslutning",
+      "author": "Anderson (2008)",
+      "topic": "Big Data & Videnskabsmetode",
+      "starred": true,
+      "question": "Hvad mener Anderson med at petabyte-skala kræver \"dimensionally agnostic statistics\"?",
+      "answer": "At data i petabyte-skala ikke kan organiseres i traditionelle taksonomier eller tre-fire-dimensionelle kategorier. Man må arbejde matematisk med data og finde kontekst efterfølgende – ikke forud."
+    },
+    {
+      "id": "angwin-2016-machine-bias-q1",
+      "source": "angwin-2016-machine-bias",
+      "author": "Angwin et al. (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad var det centrale fund i ProPublicas undersøgelse af COMPAS?",
+      "answer": "Algoritmen fejlmærkede sorte tiltalte som høj risiko (falsk positiv) næsten dobbelt så hyppigt som hvide tiltalte, mens hvide tiltalte oftere fik fejlagtigt lav risikoscore (falsk negativ)."
+    },
+    {
+      "id": "angwin-2016-machine-bias-q3",
+      "source": "angwin-2016-machine-bias",
+      "author": "Angwin et al. (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad forudsiger COMPAS-algoritmen egentlig?",
+      "answer": "Fremtidige *arrestationer*, ikke fremtidig kriminalitet – og arrestationer er i sig selv biased af politiets patruljeringsmønstre i bestemte (typisk sorte) kvarterer."
+    },
+    {
+      "id": "angwin-2016-machine-bias-q4",
+      "source": "angwin-2016-machine-bias",
+      "author": "Angwin et al. (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvordan forsvarede Northpointe sin algoritme mod ProPublicas kritik?",
+      "answer": "De argumenterede for at algoritmen var \"fair\" fordi fejlraten var statistisk ens på tværs af racer (kalibreringskonsistens). Dette er en anden fairness-definition end den ProPublica brugte (fejltype-paritet)."
+    },
+    {
+      "id": "angwin-2016-machine-bias-q6",
+      "source": "angwin-2016-machine-bias",
+      "author": "Angwin et al. (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad er problemet med at bruge historisk politidata til at træne risikoalgoritmer?",
+      "answer": "Historisk data afspejler tidligere partisk politiering – over-patruljering af bestemte kvarterer og grupper. Algoritmen lærer og reproducerer disse bias."
+    },
+    {
+      "id": "angwin-2016-machine-bias-q8",
+      "source": "angwin-2016-machine-bias",
+      "author": "Angwin et al. (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Til hvad var COMPAS-algoritmen oprindeligt designet, og hvordan blev den faktisk brugt?",
+      "answer": "COMPAS var designet til at identificere hvilke rehabiliterings- og behandlingsprogrammer en person har brug for – ikke til straf. Grundlæggeren Tim Brennan: \"I wanted to stay away from the courts.\" Alligevel brugte dommere scores til at forlænge domme."
+    },
+    {
+      "id": "angwin-2016-machine-bias-q9",
+      "source": "angwin-2016-machine-bias",
+      "author": "Angwin et al. (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Bruger COMPAS-algoritmen race som variabel? Forklar problemet.",
+      "answer": "Nej, race er ikke et af de 137 spørgsmål. Men algoritmen bruger variabler der korrelerer stærkt med race: familiemedlemmer i fængsel, venner der tager stoffer, joblesshed og social marginalisering. Brennan erkender: \"If those are omitted from your risk assessment, accuracy goes down.\" Det er proxy-diskrimination."
+    },
+    {
+      "id": "denning-2013-datalogi-som-videnskab-q1",
+      "source": "denning-2013-datalogi-som-videnskab",
+      "author": "Denning (2013)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": false,
+      "question": "Hvad er det klassiske argument imod at computing er en videnskab?",
+      "answer": "At videnskab handler om naturlige fænomener, mens computere er menneskeskabte artefakter – og dermed ikke naturlige processer."
+    },
+    {
+      "id": "denning-2013-datalogi-som-videnskab-q2",
+      "source": "denning-2013-datalogi-som-videnskab",
+      "author": "Denning (2013)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": false,
+      "question": "Hvad svarede Herbert Simon på kritikken om, at computing ikke er videnskab?",
+      "answer": "At økonomi og computer science møder alle traditionelle kriterier for videnskab – de er videnskaber om \"det kunstige\", og det gør dem ikke til ikke-videnskaber."
+    },
+    {
+      "id": "denning-2013-datalogi-som-videnskab-q3",
+      "source": "denning-2013-datalogi-som-videnskab",
+      "author": "Denning (2013)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": false,
+      "question": "Hvad drev \"videnskabsrenæssancen\" i computing i 1990'erne ifølge Denning?",
+      "answer": "Opdagelsen af naturlige informationsprocesser (beregning forekommer i naturen, ikke kun i maskiner) og computational sciences fremgang."
+    },
+    {
+      "id": "denning-2013-datalogi-som-videnskab-q5",
+      "source": "denning-2013-datalogi-som-videnskab",
+      "author": "Denning (2013)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": false,
+      "question": "Hvad er konsekvensen af debatten om computing-som-videnskab for uddannelse?",
+      "answer": "Det påvirker om datalogi inkluderes som \"S\" i STEM og dermed uddannelsesprioritering og tværfaglig anerkendelse."
+    },
+    {
+      "id": "friedler-2021-retfaerdighedens-umulighed-q1",
+      "source": "friedler-2021-retfaerdighedens-umulighed",
+      "author": "Friedler et al. (2021)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad er den centrale konklusion i Friedler et al. om algoritmisk fairness?",
+      "answer": "At forskellige fairness-definitioner er fundamentalt uforenelige, og at valget mellem dem afhænger af ens grundlæggende værdimæssige antagelser om verden – ikke af tekniske løsninger."
+    },
+    {
+      "id": "friedler-2021-retfaerdighedens-umulighed-q2",
+      "source": "friedler-2021-retfaerdighedens-umulighed",
+      "author": "Friedler et al. (2021)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad er \"WYSIWYG\"-verdensopfattelsen?",
+      "answer": "At observerede data generelt afspejler den underliggende virkelighed korrekt. Observerede gruppeforskelle er reelle, og at replikere data som givet er retfærdigt."
+    },
+    {
+      "id": "friedler-2021-retfaerdighedens-umulighed-q3",
+      "source": "friedler-2021-retfaerdighedens-umulighed",
+      "author": "Friedler et al. (2021)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad er \"WAE\"-verdensopfattelsen?",
+      "answer": "\"We're All Equal\" – verden er strukturelt biased, og observationsprocesser skaber biased data. Observerede gruppeforskelle skyldes strukturel bias, ikke reelle forskelle."
+    },
+    {
+      "id": "friedler-2021-retfaerdighedens-umulighed-q4",
+      "source": "friedler-2021-retfaerdighedens-umulighed",
+      "author": "Friedler et al. (2021)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvorfor kan én algoritme ikke tilfredsstille alle fairness-definitioner?",
+      "answer": "Fordi individuel fairness og gruppe-fairness hviler på modstridende antagelser om verden. Under én verdensopfattelse er den ene mekanisme retfærdig, under den anden er den uretfærdig. De er matematisk uforenelige."
+    },
+    {
+      "id": "friedler-2021-retfaerdighedens-umulighed-q5",
+      "source": "friedler-2021-retfaerdighedens-umulighed",
+      "author": "Friedler et al. (2021)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad er pointen med at betragte \"observation som en proces\"?",
+      "answer": "At data ikke er neutrale repræsentationer af virkelighed – de produceres af processer der kan indebære systematisk bias. Valget af hvad der måles og hvordan former hvad data \"siger\"."
+    },
+    {
+      "id": "friedler-2021-retfaerdighedens-umulighed-q6",
+      "source": "friedler-2021-retfaerdighedens-umulighed",
+      "author": "Friedler et al. (2021)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvem skal ifølge Friedler et al. træffe værdivalg om fairness i algoritmer?",
+      "answer": "Domæneeksperter og de berørte befolkningsgrupper – ikke datascientister alene. Datascientister bør lytte til dem for at bygge systemer der fører til retfærdighed."
+    },
+    {
+      "id": "friedler-2021-retfaerdighedens-umulighed-q7",
+      "source": "friedler-2021-retfaerdighedens-umulighed",
+      "author": "Friedler et al. (2021)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad er de fire rum i Friedler et al.'s framework, og hvad repræsenterer de?",
+      "answer": "CFS (Construct Feature Space) = de idealiserede egenskaber vi ønsker at måle (fx \"grit\"); OFS (Observed Feature Space) = de egenskaber vi faktisk måler (fx SAT-score); CDS (Construct Decision Space) = de idealiserede beslutningsresultater vi søger; ODS (Observed Decision Space) = de beslutningsresultater vi faktisk måler."
+    },
+    {
+      "id": "friedler-2021-retfaerdighedens-umulighed-q8",
+      "source": "friedler-2021-retfaerdighedens-umulighed",
+      "author": "Friedler et al. (2021)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad er \"group skew\" i Friedler et al.'s framework?",
+      "answer": "Graden hvortil grupper som helhed mappes forskelligt fra hinanden i rummene. Non-discrimination er fraværet af group skew i beslutningsprocessen (OFS→ODS). Under WAE antages group skew i observationsprocessen (CFS→OFS); under WYSIWYG antages der ingen."
+    },
+    {
+      "id": "hilgartner-1990-forskningsbedrageri-og-irb-q1",
+      "source": "hilgartner-1990-forskningsbedrageri-og-irb",
+      "author": "Hilgartner (1990)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvad er den \"traditionelle opfattelse\" af videnskabelig uredelighed ifølge Hilgartner?",
+      "answer": "At bedrageri er ekstremt sjældent, skyldes individuel patologi, og at videnskabens egne kontrolmekanismer (peer review, replikation) er tilstrækkelige til at opdage det."
+    },
+    {
+      "id": "hilgartner-1990-forskningsbedrageri-og-irb-q2",
+      "source": "hilgartner-1990-forskningsbedrageri-og-irb",
+      "author": "Hilgartner (1990)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvad skete der med opfattelsen af videnskabelig uredelighed i 1980'erne?",
+      "answer": "Den traditionelle opfattelse kom under angreb: Tilliden til at bedrageri er sjælden svandt; årsagerne udvidedes fra individuel patologi til systemiske faktorer; og moralansvaret spredtes til medforfattere og institutioner."
+    },
+    {
+      "id": "hilgartner-1990-forskningsbedrageri-og-irb-q3",
+      "source": "hilgartner-1990-forskningsbedrageri-og-irb",
+      "author": "Hilgartner (1990)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvad er de fire orienteringer mod løsning af uredeligheds-problemet?",
+      "answer": "(1) Law enforcement (detektion og straf), (2) Oversight (intensivering af kvalitetskontrol og dataaudit), (3) Uddannelse (bedre etik-socialisering af forskere), (4) Reward system (ændring af incitamenter fra kvantitet til kvalitet)."
+    },
+    {
+      "id": "hilgartner-1990-forskningsbedrageri-og-irb-q4",
+      "source": "hilgartner-1990-forskningsbedrageri-og-irb",
+      "author": "Hilgartner (1990)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvad er de tre typer af ansvar Hilgartner skelner imellem?",
+      "answer": "Kausal ansvar (hvad forårsagede problemet?), moralsk ansvar (hvem er at bebrejde?) og politisk ansvar (hvem skal gøre noget ved det?)."
+    },
+    {
+      "id": "hilgartner-1990-forskningsbedrageri-og-irb-q7",
+      "source": "hilgartner-1990-forskningsbedrageri-og-irb",
+      "author": "Hilgartner (1990)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvad er skellet mellem \"bad apples\" og \"tip of the iceberg\" i uredeligheds-debatten?",
+      "answer": "Et centralt stridsspørgsmål: Er de kendte tilfælde af videnskabelig uredelighed et udtryk for et lille antal individuelle patologer (\"bad apples\"), eller er de blot den synlige del af et meget større, uopdaget problem (\"tip of the iceberg\")? Den nye opfattelse (post-1980) hælder mod sidstnævnte."
+    },
+    {
+      "id": "hilgartner-1990-forskningsbedrageri-og-irb-q8",
+      "source": "hilgartner-1990-forskningsbedrageri-og-irb",
+      "author": "Hilgartner (1990)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvad er det vigtige skel Hilgartner trækker mellem bedrageri og fejl?",
+      "answer": "\"Fraud, which is never acceptable, and error, which is inevitable in science.\" Fejl er en naturlig del af videnskabelig praksis og aldrig fuldstændig at undgå. Bedrageri er bevidst vildledning og aldrig acceptabelt – men grænsen er ikke altid klar."
+    },
+    {
+      "id": "hill-2016-hvad-er-en-algoritme-q1",
+      "source": "hill-2016-hvad-er-en-algoritme",
+      "author": "Hill (2016)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad er Hills definition af en algoritme?",
+      "answer": "En endelig, abstrakt, effektiv, sammensat kontrolstruktur, imperativt givet."
+    },
+    {
+      "id": "hill-2016-hvad-er-en-algoritme-q2",
+      "source": "hill-2016-hvad-er-en-algoritme",
+      "author": "Hill (2016)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad er forskellen på en algoritme og et program ifølge Hill?",
+      "answer": "Et program er en konkret implementering (udtryk) af en algoritme i et bestemt sprog. Algoritmen er abstrakt og kan udtrykkes på utallige måder. Algoritmens kørsel er heller ikke algoritmen selv."
+    },
+    {
+      "id": "hill-2016-hvad-er-en-algoritme-q3",
+      "source": "hill-2016-hvad-er-en-algoritme",
+      "author": "Hill (2016)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad mener Hill med \"effektiv\" i sin definition?",
+      "answer": "At udførelsen kræver ingen vurdering, indsigt eller skøn – hvert trin følges mekanisk og er fuldstændigt forudbestemt."
+    },
+    {
+      "id": "hill-2016-hvad-er-en-algoritme-q4",
+      "source": "hill-2016-hvad-er-en-algoritme",
+      "author": "Hill (2016)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvorfor bruger Hill geometrisk vinkelbisektring som eksempel?",
+      "answer": "For at vise at algoritmer eksisterede og fungerede som begreb langt før computere – det er ikke et computerspecifikt fænomen."
+    },
+    {
+      "id": "hill-2016-hvad-er-en-algoritme-q5",
+      "source": "hill-2016-hvad-er-en-algoritme",
+      "author": "Hill (2016)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad kritiserer Hill ved formelle definitioner (Turing-maskine-baserede)?",
+      "answer": "De er teknisk korrekte, men efterlader den bredere offentlighed og politikere uden forståelse. At sige at en algoritme er en Turing-maskine svarer til at sige at 2 er mængden {∅, {∅}}."
+    },
+    {
+      "id": "hill-2016-hvad-er-en-algoritme-q6",
+      "source": "hill-2016-hvad-er-en-algoritme",
+      "author": "Hill (2016)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad er motivationen for Hills artikel?",
+      "answer": "At give en definition der er pragmatisk og brugbar i offentlig diskurs, så borgere, politikere og lovgivere kan diskutere algoritmer meningsfuldt med softwareingeniører."
+    },
+    {
+      "id": "hill-2016-hvad-er-en-algoritme-q7",
+      "source": "hill-2016-hvad-er-en-algoritme",
+      "author": "Hill (2016)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad er forskellen på en algoritme og en opgave (task) ifølge Hill?",
+      "answer": "En opgave er det mål der skal opnås (f.eks. sortering). Til én opgave kan der eksistere mange algoritmer (Insertion Sort, Selection Sort, Bitmap Sort). Én algoritme kan også løse flere opgaver."
+    },
+    {
+      "id": "hill-2016-hvad-er-en-algoritme-q8",
+      "source": "hill-2016-hvad-er-en-algoritme",
+      "author": "Hill (2016)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad er Hills udvidede Definition 2, og hvad tilføjer den?",
+      "answer": "Definition 2 tilføjer \"Provisions and Purpose\" – algoritmen opnår et givet formål under givne forudsætninger. Det fanger algoritmens intentionalitet. Definition 1 er fallback hvis denne dimension volder problemer."
+    },
+    {
+      "id": "hill-2016-hvad-er-en-algoritme-q9",
+      "source": "hill-2016-hvad-er-en-algoritme",
+      "author": "Hill (2016)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvorfor er en opskrift ikke en algoritme ifølge Hill?",
+      "answer": "En opskrift er ikke effektiv – den kræver skøn og fortolkning. En algoritme kan ikke følges *godt* eller *dårligt*; hvert trin er fuldt forudbestemt og mekanisk."
+    },
+    {
+      "id": "hill-2016-hvad-er-en-algoritme-q10",
+      "source": "hill-2016-hvad-er-en-algoritme",
+      "author": "Hill (2016)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvorfor er rekursive definitioner (som factorial) ikke algoritmer?",
+      "answer": "De er deklarative, ikke imperative. De beskriver *hvad* noget er, men siger ikke *hvad man skal gøre*. En algoritme skal \"do\", ikke \"be\" – den er imperativ, ikke deskriptiv."
+    },
+    {
+      "id": "kruse-2017-maskinlaering-hoftebrud-q1",
+      "source": "kruse-2017-maskinlaering-hoftebrud",
+      "author": "Kruse et al. (2017)",
+      "topic": "Maskinlæring (teknisk)",
+      "starred": false,
+      "question": "Hvad er hovedkonklusionen i Kruse et al. om maskinlæring til hoftebrud-forudsigelse?",
+      "answer": "ML-modeller (herunder ensemble-metoder som bagFDA og xgbTree) overgår traditionel logistisk regression i nøjagtighed med AUC op til 0.92 for kvinder."
+    },
+    {
+      "id": "kruse-2017-maskinlaering-hoftebrud-q3",
+      "source": "kruse-2017-maskinlaering-hoftebrud",
+      "author": "Kruse et al. (2017)",
+      "topic": "Maskinlæring (teknisk)",
+      "starred": false,
+      "question": "Hvilke uventede variabler viste sig som stærke prædiktorer for hoftebrud?",
+      "answer": "Tandlæge-udgifter, GP-konsultationer og blodglukose – sandsynligvis som proxies for generelt helbred og socioøkonomisk status."
+    },
+    {
+      "id": "kruse-2017-maskinlaering-hoftebrud-q4",
+      "source": "kruse-2017-maskinlaering-hoftebrud",
+      "author": "Kruse et al. (2017)",
+      "topic": "Maskinlæring (teknisk)",
+      "starred": false,
+      "question": "Hvad er problemet med xgbTree-modellen for mænd?",
+      "answer": "Dårlig kalibrering ved høje sandsynligheder – det vil sige at modellens forudsagte sandsynligheder ikke svarer godt til faktisk risiko for de højeste risikogrupper."
+    },
+    {
+      "id": "kruse-2017-maskinlaering-hoftebrud-q5",
+      "source": "kruse-2017-maskinlaering-hoftebrud",
+      "author": "Kruse et al. (2017)",
+      "topic": "Maskinlæring (teknisk)",
+      "starred": false,
+      "question": "Hvad er en ensemble-metode, og hvilke to bruges i studiet?",
+      "answer": "En metode der kombinerer mange individuelle modeller. Studiet bruger bagFDA (bootstrap aggregation af flexible discriminant analysis) og xgbTree (eXtreme Gradient Boosting)."
+    },
+    {
+      "id": "kruse-2017-maskinlaering-hoftebrud-q6",
+      "source": "kruse-2017-maskinlaering-hoftebrud",
+      "author": "Kruse et al. (2017)",
+      "topic": "Maskinlæring (teknisk)",
+      "starred": false,
+      "question": "Hvad er den kliniske relevans af at reducere antallet af prædiktorer i modellen?",
+      "answer": "Færre prædiktorer gør modellen nemmere at implementere klinisk (ikke alle variable er tilgængelige for alle patienter). At gå fra fuld model til 10-11 prædiktorer koster kun minimalt AUC (0.91 vs. 0.92)."
+    },
+    {
+      "id": "kruse-2017-maskinlaering-hoftebrud-q9",
+      "source": "kruse-2017-maskinlaering-hoftebrud",
+      "author": "Kruse et al. (2017)",
+      "topic": "Maskinlæring (teknisk)",
+      "starred": false,
+      "question": "Hvorfor valgte forfatterne bagFDA frem for xgbTree for kvinder, selvom xgbTree havde højere AUC?",
+      "answer": "xgbTree opnåede den højeste rå AUC (0.92) men havde dårlig sandsynlighedskalibrering. bagFDA (AUC 0.91) leverede bedre kalibrerede sandsynligheder og blev valgt som den klinisk mest nyttige model."
+    },
+    {
+      "id": "lazer-2014-google-flu-parablen-q1",
+      "source": "lazer-2014-google-flu-parablen",
+      "author": "Lazer et al. (2014)",
+      "topic": "Big Data & Videnskabsmetode",
+      "starred": true,
+      "question": "Hvad er \"big data hubris\" ifølge Lazer et al.?",
+      "answer": "Den implicitte antagelse at store datamængder er en erstatning for – snarere end et supplement til – traditionel dataindsamling og analyse, herunder krav om validitet og reliabilitet."
+    },
+    {
+      "id": "lazer-2014-google-flu-parablen-q2",
+      "source": "lazer-2014-google-flu-parablen",
+      "author": "Lazer et al. (2014)",
+      "topic": "Big Data & Videnskabsmetode",
+      "starred": true,
+      "question": "Hvad var GFT's konkrete metodologiske fejl?",
+      "answer": "Matchede 50 millioner søgetermer til 1.152 datapunkter (massiv overfitting). Sæsonrelaterede søgetermer uden relation til influenza (f.eks. basketball) korrelerede tilfældigt med influenzasæsonen."
+    },
+    {
+      "id": "lazer-2014-google-flu-parablen-q3",
+      "source": "lazer-2014-google-flu-parablen",
+      "author": "Lazer et al. (2014)",
+      "topic": "Big Data & Videnskabsmetode",
+      "starred": true,
+      "question": "Hvad er \"algorithm dynamics\" i GFT-kontekst?",
+      "answer": "Google ændrede løbende sine søgeforslag og autocompletions. Dette påvirkede hvilke søgetermer der fremstod i GFT's model, uden at modellen blev rekalibreret – algoritmen ændrede det system den var sat til at måle."
+    },
+    {
+      "id": "lazer-2014-google-flu-parablen-q4",
+      "source": "lazer-2014-google-flu-parablen",
+      "author": "Lazer et al. (2014)",
+      "topic": "Big Data & Videnskabsmetode",
+      "starred": true,
+      "question": "Hvad viser GFT-casen om forholdet mellem big data og traditionelle metoder?",
+      "answer": "At big data supplerer, men ikke erstatter, traditionel dataindsamling. CDC-data fra blot 3 uger tilbage overgik GFT's real-time forudsigelser. Kombination fungerede bedst."
+    },
+    {
+      "id": "lazer-2014-google-flu-parablen-q6",
+      "source": "lazer-2014-google-flu-parablen",
+      "author": "Lazer et al. (2014)",
+      "topic": "Big Data & Videnskabsmetode",
+      "starred": true,
+      "question": "Hvad burde GFT have gjort for at fungere bedre?",
+      "answer": "Dynamisk rekalibrering ved løbende at inkorporere nye CDC-data og justere for ændringer i Googles søgealgoritme og brugeradfærd."
+    },
+    {
+      "id": "leveson-2017-therac-25-30-aar-efter-q1",
+      "source": "leveson-2017-therac-25-30-aar-efter",
+      "author": "Leveson (2017)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad var den grundlæggende årsag til Therac-25-ulykkerne?",
+      "answer": "Softwarefejl der var til stede i den tidligere Therac-20, men uskadeliggjort af hardware-sikkerhedsbarrierer. Da Therac-25 fjernede hardware-barriererne og stolede udelukkende på software, blev fejlene fatale."
+    },
+    {
+      "id": "leveson-2017-therac-25-30-aar-efter-q2",
+      "source": "leveson-2017-therac-25-30-aar-efter",
+      "author": "Leveson (2017)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er forskellen på reliabilitet og sikkerhed i software ifølge Leveson?",
+      "answer": "Reliabilitet handler om sandsynlighed for fejl (tilfældig slitage i hardware). Software fejler ikke på samme måde – det har designfejl der er deterministiske. Softwaresikkerhed er kontekstafhængig, ikke reliabilitetsbaseret."
+    },
+    {
+      "id": "leveson-2017-therac-25-30-aar-efter-q3",
+      "source": "leveson-2017-therac-25-30-aar-efter",
+      "author": "Leveson (2017)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er den mest udbredte årsag til software-ulykker ifølge Leveson?",
+      "answer": "Forkerte eller utilstrækkelige krav (requirements flaws) – ikke fejl i implementeringen af disse krav. Standarder fokuserer fejlagtigt på implementering frem for krav."
+    },
+    {
+      "id": "leveson-2017-therac-25-30-aar-efter-q4",
+      "source": "leveson-2017-therac-25-30-aar-efter",
+      "author": "Leveson (2017)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er problemet med probabilistisk risikovurdering i sikkerhedskritiske systemer?",
+      "answer": "De ekskluderer hvad der er svært at kvantificere (herunder krav-fejl), og bruges til at overbevise beslutningstagere om at ulykker er usandsynlige. I praksis var der i enhver Leveson-undersøgt ulykke en risikovurdering der sagde ulykken ikke ville ske."
+    },
+    {
+      "id": "leveson-2017-therac-25-30-aar-efter-q5",
+      "source": "leveson-2017-therac-25-30-aar-efter",
+      "author": "Leveson (2017)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er pointen om \"defensivt design\" i relation til Therac-25?",
+      "answer": "Therac-25 manglede self-checks og uafhængige verifikationsmekanismer. Operatørerne fik skylden, men manglede tekniske midler til at opdage maskinfejl. Defensivt design ville have givet systemet evnen til at opdage og rapportere sine egne fejl."
+    },
+    {
+      "id": "leveson-2017-therac-25-30-aar-efter-q6",
+      "source": "leveson-2017-therac-25-30-aar-efter",
+      "author": "Leveson (2017)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad betyder Levesons pointe om \"data ≠ information\"?",
+      "answer": "At indsamle store mængder driftsdata er ikke tilstrækkeligt – man skal have analyseværktøjer til at identificere farlige tendenser *inden* en ulykke sker."
+    },
+    {
+      "id": "leveson-2017-therac-25-30-aar-efter-q7",
+      "source": "leveson-2017-therac-25-30-aar-efter",
+      "author": "Leveson (2017)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er SUBSAFE, og hvad er dets relevans for softwaresikkerhed?",
+      "answer": "SUBSAFE er det amerikanske flådes ubåds-sikkerhedsprogram, oprettet efter Thresher-tabet i 1963. Det er det bedste historiske track record i sikkerhedskritiske systemer – ingen SUBSAFE-ubåd er tabt i 54 år. Det tillader kun beslutninger baseret på \"Objective Quality Evidence\" (verificerbare fakta), ikke sandsynligheder om fremtiden. Leveson bruger det som modeksempel til probabilistisk risikovurdering."
+    },
+    {
+      "id": "leveson-2017-therac-25-30-aar-efter-q8",
+      "source": "leveson-2017-therac-25-30-aar-efter",
+      "author": "Leveson (2017)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er den falske antagelse om software-genbrug?",
+      "answer": "At genbrugt software er sikrere fordi den er testet. Men software er kun sikker i en specifik kontekst – det illustrerer Therac-25, der genbrugte kode fra Therac-20 med samme fejl, men Therac-20's hardware gjorde fejlen uskadelig, mens Therac-25 ikke havde den hardware-beskyttelse."
+    },
+    {
+      "id": "leveson-2017-therac-25-30-aar-efter-q9",
+      "source": "leveson-2017-therac-25-30-aar-efter",
+      "author": "Leveson (2017)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er problemet med objekt-orienteret design i sikkerhedskritiske systemer?",
+      "answer": "Objekt-orienteret design er passende til datasystemer, men ikke til kontrolsystemer. Det resulterer i software der er sværere at teste for sikkerhed, spore fra krav til kode, og vedligeholde uden at påvirke sikkerhed."
+    },
+    {
+      "id": "leveson-2017-therac-25-30-aar-efter-q10",
+      "source": "leveson-2017-therac-25-30-aar-efter",
+      "author": "Leveson (2017)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er grundprincippet for sikre brugergrænseflader ifølge Leveson?",
+      "answer": "\"Handlinger der fører til en sikker tilstand skal være nemme at udføre. Handlinger der fører til en usikker tilstand (hazard) skal være svære at udføre.\" Therac-25 brød dette ved at tillade operatørerne at deaktivere alarmer."
+    },
+    {
+      "id": "leveson-2017-therac-25-30-aar-efter-q11",
+      "source": "leveson-2017-therac-25-30-aar-efter",
+      "author": "Leveson (2017)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er problemet med at standarder specificerer bestemte teknikker (fx FMEA)?",
+      "answer": "De bliver forældet næsten med det samme og opdateres måske ikke i årtier. Desuden kan de have den negative effekt at firmaer bruger dem som alibi (\"vi fulgte standarderne\") og begrænser sikkerhedsindsatsen til minimumskravet."
+    },
+    {
+      "id": "limoncelli-2019-10-ting-ledere-boer-vide-q1",
+      "source": "limoncelli-2019-10-ting-ledere-boer-vide",
+      "author": "Limoncelli (2019)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": false,
+      "question": "Hvad er Limoncellis centrale pointe om ML (machine learning)?",
+      "answer": "ML er ikke magi – det er forudsigelse baseret på data (\"monkey-see-monkey-do using linear algebra\"). ML kan forstærke bias i træningsdata, f.eks. kan CV-screening på historiske ansættelsesbeslutninger forstærke racistisk ansættelsespraksis uden nogen tilsigtet bias."
+    },
+    {
+      "id": "limoncelli-2019-10-ting-ledere-boer-vide-q2",
+      "source": "limoncelli-2019-10-ting-ledere-boer-vide",
+      "author": "Limoncelli (2019)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": false,
+      "question": "Hvad er \"teknisk gæld\" ifølge Limoncelli, og hvad er den rigtige analogi?",
+      "answer": "Teknisk gæld er det fremtidige arbejde der opstår fordi man valgte en nem løsning nu. Dickson sammenligner det med \"naked call options\" – ikke en investering, men en fremtidig forpligtelse der kan opstå til enhver tid uden varsel og med ubegrænset downside. Det er IKKE en investering der betaler sig."
+    },
+    {
+      "id": "limoncelli-2019-10-ting-ledere-boer-vide-q3",
+      "source": "limoncelli-2019-10-ting-ledere-boer-vide",
+      "author": "Limoncelli (2019)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": false,
+      "question": "Hvad er Andreessens pointe om \"software eating the world\" (2011)?",
+      "answer": "Traditionelle virksomheder erstattes af softwarevirksomheder, og alle andre virksomheder leverer i stigende grad deres kerneværdi via software. Gartner forudsagde at 50% af CIO'er der ikke transformerede sig inden 2020 ville blive fortrængt."
+    },
+    {
+      "id": "limoncelli-2019-10-ting-ledere-boer-vide-q4",
+      "source": "limoncelli-2019-10-ting-ledere-boer-vide",
+      "author": "Limoncelli (2019)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": false,
+      "question": "Hvad siger Limoncelli om forholdet mellem drift (operations) og softwareudvikling?",
+      "answer": "Operations er vigtigere end softwareudvikling. Kode skrives én gang men kører millioner af gange – operations er dermed millioner gange vigtigere. Software kører ikke sig selv: det kræver operationelt personale, nonfunktionelle features og løbende vedligeholdelse."
+    },
+    {
+      "id": "limoncelli-2019-10-ting-ledere-boer-vide-q5",
+      "source": "limoncelli-2019-10-ting-ledere-boer-vide",
+      "author": "Limoncelli (2019)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": false,
+      "question": "Hvad er de \"Three Ways of DevOps\"?",
+      "answer": "(1) Systemtænkning/flow – forbedre end-to-end processen, ikke siloer; (2) Forstærk feedback-loops – kommunikation skal være tovejs, responsiv, transparent og skyldfri; (3) Kultur for kontinuerlig eksperimentering og læring – forandring er konstant, fejl er gaver man lærer af."
+    },
+    {
+      "id": "limoncelli-2019-10-ting-ledere-boer-vide-q6",
+      "source": "limoncelli-2019-10-ting-ledere-boer-vide",
+      "author": "Limoncelli (2019)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": false,
+      "question": "Hvad betyder det at \"feature size doesn't predict developer time\"?",
+      "answer": "Den oplevede størrelse af en feature fra brugerens perspektiv har ingen relation til implementeringstiden. Både små og store features kan tage dage eller år. Ledere bør aldrig love en feature uden først at konsultere ingeniørerne om tidsestimat."
+    },
+    {
+      "id": "lov-om-videnskabelig-uredelighed-2017-q1",
+      "source": "lov-om-videnskabelig-uredelighed-2017",
+      "author": "Lov om videnskabelig uredelighed (2017)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvad er de tre former for videnskabelig uredelighed ifølge den danske lov?",
+      "answer": "Fabrikering (konstruktion/substitution af data), forfalskning (manipulation af data/processer/udstyr der gør forskning misvisende) og plagiering (tilegnelse af andres arbejde uden kreditering)."
+    },
+    {
+      "id": "lov-om-videnskabelig-uredelighed-2017-q2",
+      "source": "lov-om-videnskabelig-uredelighed-2017",
+      "author": "Lov om videnskabelig uredelighed (2017)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvad er forskellen på \"videnskabelig uredelighed\" og \"tvivlsom forskningspraksis\"?",
+      "answer": "Videnskabelig uredelighed er de tre alvorlige former (FFP) begået forsætligt eller groft uagtsomt. Tvivlsom forskningspraksis er andre brud på alment anerkendte standarder, og behandles af institutionerne selv."
+    },
+    {
+      "id": "lov-om-videnskabelig-uredelighed-2017-q4",
+      "source": "lov-om-videnskabelig-uredelighed-2017",
+      "author": "Lov om videnskabelig uredelighed (2017)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvad er de tre ting videnskabelig uredelighed IKKE omfatter?",
+      "answer": "(1) Tilfælde af ringe betydning, (2) spørgsmål om teoriers holdbarhed, (3) spørgsmål om forskningskvalitet."
+    },
+    {
+      "id": "lov-om-videnskabelig-uredelighed-2017-q5",
+      "source": "lov-om-videnskabelig-uredelighed-2017",
+      "author": "Lov om videnskabelig uredelighed (2017)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvad sker der med sager om tvivlsom forskningspraksis?",
+      "answer": "De behandles af den relevante forskningsinstitution selv – ikke af Nævnet for Videnskabelig Uredelighed."
+    },
+    {
+      "id": "lov-om-videnskabelig-uredelighed-2017-q6",
+      "source": "lov-om-videnskabelig-uredelighed-2017",
+      "author": "Lov om videnskabelig uredelighed (2017)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvad kan Nævnet gøre, hvis de finder at der er sket videnskabelig uredelighed?",
+      "answer": "Henstille til forsker om at trække produktet tilbage; orientere institutioner, arbejdsgiver, udgiver og finansieringskilder."
+    },
+    {
+      "id": "lov-om-videnskabelig-uredelighed-2017-q7",
+      "source": "lov-om-videnskabelig-uredelighed-2017",
+      "author": "Lov om videnskabelig uredelighed (2017)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": true,
+      "question": "Hvornår finder loven om videnskabelig uredelighed anvendelse?",
+      "answer": "På forskning udført med hel eller delvis offentlig dansk støtte, og på forskning udført ved offentlige danske forskningsinstitutioner. Loven kan også finde anvendelse på privatfinansieret forskning, hvis den private virksomhed giver samtykke."
+    },
+    {
+      "id": "lum-2016-at-forudsige-og-tjene-q1",
+      "source": "lum-2016-at-forudsige-og-tjene",
+      "author": "Lum & Isaac (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad er det grundlæggende problem med politidata som træningsdata til predictive policing?",
+      "answer": "Politidata er ikke en repræsentativ stikprøve af kriminalitet – de afspejler politiets patruljemønstre, som er biased. Kriminalitet der sker i over-patruljerede (typisk fattige/sorte) kvarterer er mere sandsynlig at blive registreret."
+    },
+    {
+      "id": "lum-2016-at-forudsige-og-tjene-q2",
+      "source": "lum-2016-at-forudsige-og-tjene",
+      "author": "Lum & Isaac (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad viste Oakland-studiet om stofkriminalitets-forudsigelser?",
+      "answer": "At faktisk stofbrug (baseret på nationale surveys) er relativt jævnt fordelt demografisk, men algoritmen (PredPol) koncentrerede sine forudsigelser i sort-dominerede kvarterer – fordi politidata afspejlede historisk over-patruljering der."
+    },
+    {
+      "id": "lum-2016-at-forudsige-og-tjene-q3",
+      "source": "lum-2016-at-forudsige-og-tjene",
+      "author": "Lum & Isaac (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad er det selvrefererende feedback-loop i predictive policing?",
+      "answer": "Algoritmen sender politiet til over-patruljerede kvarterer → politiet finder mere kriminalitet der → disse arrestationsdata bruges til at træne næste generation af algoritmen → endnu mere fokus på de samme kvarterer."
+    },
+    {
+      "id": "lum-2016-at-forudsige-og-tjene-q5",
+      "source": "lum-2016-at-forudsige-og-tjene",
+      "author": "Lum & Isaac (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvilke retssikkerhedsmæssige bekymringer rejser predictive policing?",
+      "answer": "Konflikt med krav om rimelig mistanke (\"reasonable suspicion\"), risiko for ulovlig ransagning og anholdelse, og manglende åbenhed om algoritmernes grundlag."
+    },
+    {
+      "id": "lum-2016-at-forudsige-og-tjene-q7",
+      "source": "lum-2016-at-forudsige-og-tjene",
+      "author": "Lum & Isaac (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad er Lum og Isaacs mest centrale pointe om predictive policing, udtrykt i ét sætning?",
+      "answer": "\"Predictive policing is aptly named: it is predicting future policing, not future crime.\" Algoritmerne forudsiger, hvor politiet historisk har patruljeret – ikke, hvor kriminalitet faktisk sker."
+    },
+    {
+      "id": "lum-2016-at-forudsige-og-tjene-q9",
+      "source": "lum-2016-at-forudsige-og-tjene",
+      "author": "Lum & Isaac (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvad mener Lum og Isaac med at predictive policing \"shifts accountability\"?",
+      "answer": "At bruge algoritmen til at allokere politiressourcer skifter ansvar fra politiledere (der kan stilles til regnskab) til black-box-maskiner der præsenteres som videnskabelige og race-neutrale. Det giver uberettiget legitimitet til den samme biased politipraksis der eksisterede før algoritmen."
+    },
+    {
+      "id": "lum-2016-at-forudsige-og-tjene-q10",
+      "source": "lum-2016-at-forudsige-og-tjene",
+      "author": "Lum & Isaac (2016)",
+      "topic": "Bias, Fairness & Algorithmic Decision-Making",
+      "starred": true,
+      "question": "Hvordan beskrives feedback-loopet i predictive policing med statistiske termer?",
+      "answer": "Som \"selection bias meets confirmation bias\": over-patruljering skaber et biased datagrundlag (selection bias), der sender politiet de samme steder hen og bekræfter de eksisterende antagelser om, hvor kriminalitet sker (confirmation bias)."
+    },
+    {
+      "id": "mcquaid-2010-software-katastrofer-q1",
+      "source": "mcquaid-2010-software-katastrofer",
+      "author": "McQuaid (2010)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad var årsagen til Mars Polar Landers tab ifølge McQuaid?",
+      "answer": "En softwarefejl i én kodelinje der fortolkede vibrationer fra ben-udfoldningen som jordkontakt og slukkede raketter for tidligt. Underliggende årsag: Feature creep og utilstrækkelig testning."
+    },
+    {
+      "id": "mcquaid-2010-software-katastrofer-q2",
+      "source": "mcquaid-2010-software-katastrofer",
+      "author": "McQuaid (2010)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad var den grundlæggende softwarefejl i Patriot Missile-systemet?",
+      "answer": "Akkumulering af floating-point afrundingsfejl i tidsberegningen. Systemet var designet til korttidsbrug, men kørte 100+ timer → fejlen akkumulerede til ~0.34 sekund → beregningen af Scud-positionen var 687 m forkert."
+    },
+    {
+      "id": "mcquaid-2010-software-katastrofer-q3",
+      "source": "mcquaid-2010-software-katastrofer",
+      "author": "McQuaid (2010)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er STAMP-modellens grundlæggende forskel fra traditionelle ulykkesanalyser?",
+      "answer": "Traditionelle modeller analyserer enkeltkomponent-fejl. STAMP analyserer systemet som helhed – hvordan kontrol-strukturer og feedback-loops bryder ned, og hvornår \"safety constraints\" overtrædes."
+    },
+    {
+      "id": "mcquaid-2010-software-katastrofer-q4",
+      "source": "mcquaid-2010-software-katastrofer",
+      "author": "McQuaid (2010)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er det fælles mønster på tværs af alle tre cases i McQuaid?",
+      "answer": "Systemer der bruges på måder designerne ikke forestillede sig; utilstrækkelig testning; feature creep; og at fejl i samspillet mellem komponenter (ikke enkeltkomponent-fejl) var den egentlige årsag."
+    },
+    {
+      "id": "mcquaid-2010-software-katastrofer-q7",
+      "source": "mcquaid-2010-software-katastrofer",
+      "author": "McQuaid (2010)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvordan skelner STAMP fra traditionelle ulykkesmodeller (FTA/FMEA)?",
+      "answer": "Traditionelle modeller (FTA, FMEA) fokuserer på svigt i individuelle komponenter og stopper analysen når de finder en fejlkomponent at give skylden. STAMP analyserer dysfunktionelle *interaktioner* mellem ikke-fejlede komponenter og undersøger hele systemets kontrolstruktur. \"Blame is not an engineering concept; it is a legal or moral one.\""
+    },
+    {
+      "id": "mcquaid-2010-software-katastrofer-q8",
+      "source": "mcquaid-2010-software-katastrofer",
+      "author": "McQuaid (2010)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad sagde Leveson om årsagerne til ulykker med kompleks teknologi?",
+      "answer": "\"Most accidents involving complex technology are caused by a combination of organizational, managerial, technical, and, sometimes, sociological or political factors.\" Det er kombinationen af faktorer, ikke én fejl, der forårsager ulykker."
+    },
+    {
+      "id": "mcquaid-2010-software-katastrofer-q10",
+      "source": "mcquaid-2010-software-katastrofer",
+      "author": "McQuaid (2010)",
+      "topic": "Software-katastrofer & IT-sikkerhed",
+      "starred": true,
+      "question": "Hvad er \"feature creep\" og hvilken konsekvens havde det for Mars Polar Lander?",
+      "answer": "Features tilføjes løbende til et system, men testes ikke tilsvarende pga. budgetbegrænsninger. For Mars Polar Lander betød det at softwaren blev stadig mere kompleks og uhåndterlig, med uopdagede fejl."
+    },
+    {
+      "id": "miller-2017-explainable-ai-q1",
+      "source": "miller-2017-explainable-ai",
+      "author": "Miller et al. (2017)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er den centrale kritik i Miller et al.'s artikel om XAI?",
+      "answer": "At XAI-forskere bygger forklaringssystemer til sig selv frem for til de faktiske brugere. De ignorerer årtiers forskning i socialvidenskaberne om, hvad der udgør en god forklaring for mennesker."
+    },
+    {
+      "id": "miller-2017-explainable-ai-q3",
+      "source": "miller-2017-explainable-ai",
+      "author": "Miller et al. (2017)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad betyder det at forklaringer er \"kontrastive\"?",
+      "answer": "At et spørgsmål som \"Hvorfor P?\" egentlig er \"Hvorfor P frem for Q?\" – der er altid en implicit kontrast/foil. En forklaring der ikke adresserer kontrasten er irrelevant for den der spørger."
+    },
+    {
+      "id": "miller-2017-explainable-ai-q4",
+      "source": "miller-2017-explainable-ai",
+      "author": "Miller et al. (2017)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvilke socialvidenskabelige indsigter bør ifølge Miller et al. informere XAI?",
+      "answer": "Kontrastiv forklaring, attributionsteori (kausal tilskrivning), forklaringsvalg (folk udfylder selv årsagskæder), forenklingspræference (simplere forklaringer foretrækkes), og forklaring som konversation (Grice's maximer)."
+    },
+    {
+      "id": "miller-2017-explainable-ai-q5",
+      "source": "miller-2017-explainable-ai",
+      "author": "Miller et al. (2017)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er referencen til \"fangerne der styrer asylet\"?",
+      "answer": "En reference til Alan Coopers bog om softwaredesign, hvor han argumenterer for at programmører designer software til programmører – ikke til brugerne. Miller anvender analogien på XAI."
+    },
+    {
+      "id": "miller-2017-explainable-ai-q6",
+      "source": "miller-2017-explainable-ai",
+      "author": "Miller et al. (2017)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvilke evalueringskriterier foretrækker mennesker i forklaringer ifølge Miller et al.?",
+      "answer": "Folk foretrækker forklaringer der er simplere (få årsager), mere generelle (forklarer mange events) og kohærente (konsistente med forhåndsviden). De bedømmer ikke forklaringer ud fra om årsagen er sandsynligvis sand, men ud fra pragmatiske kriterier som nyttelighed og relevans."
+    },
+    {
+      "id": "miller-2017-explainable-ai-q7",
+      "source": "miller-2017-explainable-ai",
+      "author": "Miller et al. (2017)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvilke to klassiske forklaringsmodeller advarer Miller et al. XAI mod at bruge, og hvorfor?",
+      "answer": "(1) Den logisk-deduktive model (Hempel & Oppenheim 1948) – viste sig inkonsistent og er erstattet af nyere modeller. (2) Kovariationsmodellen (Kelley 1967) – problematisk og redegør ikke for mange facetter af menneskelig forklaring. Begge er forældede i kognitiv videnskab og socialpsykologi, men citeres stadig i XAI-litteraturen."
+    },
+    {
+      "id": "naur-1985-programmering-som-teoribygning-q1",
+      "source": "naur-1985-programmering-som-teoribygning",
+      "author": "Naur (1985)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad er det primære formål med programmering ifølge Naurs \"Theory Building View\"?",
+      "answer": "At programmøren opbygger en teori om, hvordan det givne problem løses af programudførelse – ikke at producere programtekst."
+    },
+    {
+      "id": "naur-1985-programmering-som-teoribygning-q3",
+      "source": "naur-1985-programmering-som-teoribygning",
+      "author": "Naur (1985)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvorfor er programmodifikationer problematiske ifølge Naur?",
+      "answer": "Fordi modifikationer kræver forståelse af teorien bag programmet – en forståelse der ikke kan udtrykkes fuldt ud i dokumentation. Uden teorien ender modifikationer typisk med at tilføje unødvendige patches der ødelægger den originale struktur."
+    },
+    {
+      "id": "naur-1985-programmering-som-teoribygning-q5",
+      "source": "naur-1985-programmering-som-teoribygning",
+      "author": "Naur (1985)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad sker der med et program, når de originale programmører forlader projektet?",
+      "answer": "Teorien mistes – programmet er \"dødt\" i Naurs forstand. Efterfølgende programmører kan stadig køre det og lave overfladiske ændringer, men kan ikke besvare modificeringsønsker intelligent. Programmet forfaldner gradvist via \"amorphous additions.\""
+    },
+    {
+      "id": "naur-1985-programmering-som-teoribygning-q6",
+      "source": "naur-1985-programmering-som-teoribygning",
+      "author": "Naur (1985)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad er Naurs holdning til programrevival (genoplivning fra dokumentation)?",
+      "answer": "Revival er \"strictly impossible\" – dokumentation kan aldrig alene genopbygge den teori som de originale programmører besad. Naur anbefaler i stedet at kassere koden og lade et nyt team løse problemet forfra."
+    },
+    {
+      "id": "naur-1985-programmering-som-teoribygning-q7",
+      "source": "naur-1985-programmering-som-teoribygning",
+      "author": "Naur (1985)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad er Naurs tre specifikke ting en teori-holdende programmør kan, som dokumentation aldrig kan erstatte?",
+      "answer": "(1) Forklare mapping fra verden til programtekst og omvendt; (2) Begrunde *hvorfor* hvert element er som det er; (3) Reagere konstruktivt på modificeringskrav ved at genkende lighed mellem nye krav og eksisterende programfaciliteter."
+    },
+    {
+      "id": "naur-1985-programmering-som-teoribygning-q8",
+      "source": "naur-1985-programmering-som-teoribygning",
+      "author": "Naur (1985)",
+      "topic": "Algoritmer & Computing som fagfelt",
+      "starred": true,
+      "question": "Hvad er forskellen på \"intelligent adfærd\" og \"at have en teori\" hos Ryle/Naur?",
+      "answer": "Intelligent adfærd er at udføre noget godt efter kriterier. At have en teori er derudover at kunne forklare, begrunde, detektere fejl og lære af eksempler – ikke blot følge regler."
+    },
+    {
+      "id": "rattay-2024-moralsk-stress-i-teknisk-praksis-q1",
+      "source": "rattay-2024-moralsk-stress-i-teknisk-praksis",
+      "author": "Rattay et al. (2024)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er \"moralsk stress\" ifølge Rattay et al.?",
+      "answer": "Stress der opstår når en person erkender et etisk problem, men er forhindret i at handle moralsk på det pga. organisatoriske, tidsmæssige eller strukturelle begrænsninger."
+    },
+    {
+      "id": "rattay-2024-moralsk-stress-i-teknisk-praksis-q2",
+      "source": "rattay-2024-moralsk-stress-i-teknisk-praksis",
+      "author": "Rattay et al. (2024)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er det centrale fund i Rattay et al.'s studie?",
+      "answer": "At integration af etiske toolkits skaber moralsk stress for praktikere. Etisk opmærksomhed er nødvendig, men har emotionelle omkostninger der hidtil er overset af toolkit-designere og organisationer."
+    },
+    {
+      "id": "rattay-2024-moralsk-stress-i-teknisk-praksis-q3",
+      "source": "rattay-2024-moralsk-stress-i-teknisk-praksis",
+      "author": "Rattay et al. (2024)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er forskellen på etisk sensitivitet og etisk handling?",
+      "answer": "Etisk sensitivitet er evnen til at erkende etiske problemer. Det medfører ikke automatisk etisk handling – og når handling er umulig, producerer erkendelsen moralsk stress."
+    },
+    {
+      "id": "rattay-2024-moralsk-stress-i-teknisk-praksis-q4",
+      "source": "rattay-2024-moralsk-stress-i-teknisk-praksis",
+      "author": "Rattay et al. (2024)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad sker der med kvaliteten af arbejde, hvis moralsk stress ignoreres?",
+      "answer": "Forskning viser at ubehandlet moralsk stress sænker beslutningskvalitet, fører til aktiv undgåelse af moralsk relevante situationer, og kan endda føre til jobskift eller skift af profession."
+    },
+    {
+      "id": "rattay-2024-moralsk-stress-i-teknisk-praksis-q5",
+      "source": "rattay-2024-moralsk-stress-i-teknisk-praksis",
+      "author": "Rattay et al. (2024)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er kritikken af individuel tilgang til etik i teknologiudvikling?",
+      "answer": "Etik er en relationel praksis – ansvaret er delt mellem tekniske eksperter og de organisatoriske strukturer de arbejder inden for. Individuelle løsninger (som \"Ethics Owners\") koncentrerer byrden hos én person frem for at adressere de strukturelle begrænsninger."
+    },
+    {
+      "id": "rattay-2024-moralsk-stress-i-teknisk-praksis-q6",
+      "source": "rattay-2024-moralsk-stress-i-teknisk-praksis",
+      "author": "Rattay et al. (2024)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad forklarer Rattay et al.'s fund om \"principles-to-practice gap\" i AI-etik?",
+      "answer": "At etiske principper kræver at praktikere erkender dilemmaer – men når disse dilemmaer ikke kan løses inden for eksisterende organisatoriske rammer, produceres moralsk stress, og over tid undgår praktikere etisk engagement."
+    },
+    {
+      "id": "rattay-2024-moralsk-stress-i-teknisk-praksis-q7",
+      "source": "rattay-2024-moralsk-stress-i-teknisk-praksis",
+      "author": "Rattay et al. (2024)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad var de to centrale spændinger der producerede moralsk stress i studiet?",
+      "answer": "(1) Etik-toolkits er en moralsk kommentar på eksisterende praksis – at indføre dem rejser spørgsmålet om tidligere arbejde var moralsk mangelfuldt, hvilket kræver emotionelt arbejde at håndtere. (2) Etisk refleksion skaber en \"what now?\"-position: man erkender dilemmaer, men toolkits giver lidt støtte til konkret handling – de resterende omkostninger er logistiske, politiske eller emotionelle."
+    },
+    {
+      "id": "rattay-2024-moralsk-stress-i-teknisk-praksis-q9",
+      "source": "rattay-2024-moralsk-stress-i-teknisk-praksis",
+      "author": "Rattay et al. (2024)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er den centrale kritik af etik-toolkits' designantagelse ifølge Rattay et al.?",
+      "answer": "At toolkits behandler brugerne som \"disembodied, impartial actors\" der kan reflektere og handle uden emotionel reaktion. I virkeligheden medfører etisk bevidsthed ubehag, sårbarhed og moralsk stress – og disse emotionelle effekter må anerkendes for at etik-initiativer kan have bæredygtig effekt."
+    },
+    {
+      "id": "schultz-2008-elendig-it-ledelse-q1",
+      "source": "schultz-2008-elendig-it-ledelse",
+      "author": "Schultz/Frøkjær (2008)",
+      "topic": "Danske IT-projekter",
+      "starred": true,
+      "question": "Hvad er Erik Frøkjærs diagnose af det centrale problem med offentlige IT-projekter?",
+      "answer": "Mangelfulde og uklare visioner om hvad IT-udviklingen skal resultere i – projekterne igangsættes på for usikkert et grundlag, med forkerte udviklingsformer og manglende ydmyghed hos lederne."
+    },
+    {
+      "id": "schultz-2008-elendig-it-ledelse-q3",
+      "source": "schultz-2008-elendig-it-ledelse",
+      "author": "Schultz/Frøkjær (2008)",
+      "topic": "Danske IT-projekter",
+      "starred": true,
+      "question": "Hvad er Frøkjærs løsningsforslag til de mange IT-fiaskoer?",
+      "answer": "Agile, brugerdrevne metoder med hyppige delleverancer; tidlige tekniske simuleringer; bred medarbejderinddragelse; og radikale ændringer af organisationskultur sideløbende med IT-projektet."
+    },
+    {
+      "id": "schultz-2008-elendig-it-ledelse-q5",
+      "source": "schultz-2008-elendig-it-ledelse",
+      "author": "Schultz/Frøkjær (2008)",
+      "topic": "Danske IT-projekter",
+      "starred": true,
+      "question": "Hvad er forskellen på offentlige og private IT-projekter ifølge Frøkjær?",
+      "answer": "Private virksomheder kan gå konkurs ved IT-fiasko, hvilket skaber stærkere incitament til at lykkedes. Offentlige myndigheder mangler dette overlevelsespres og kan fortsætte med fejlende projekter i årevis."
+    },
+    {
+      "id": "swayne-2024-kvantefordelen-q1",
+      "source": "swayne-2024-kvantefordelen",
+      "author": "Swayne (2024)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad definerede John Preskill som \"quantum supremacy\" i 2012?",
+      "answer": "Evnen til at et kontrollerbart kvantsystem udfører en beregningsopgave der er uden for klassiske computeres rækkevidde. Definitionen inkluderer *ingen* krav om praktisk nytte."
+    },
+    {
+      "id": "swayne-2024-kvantefordelen-q2",
+      "source": "swayne-2024-kvantefordelen",
+      "author": "Swayne (2024)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er problemet med at verificere kvantefordels-eksperimenter?",
+      "answer": "Fordi opgaven er designet til at være klassisk svær at simulere, kan man ikke verificere kvanteresultatet direkte. Man ekstrapolerer fra mindre systemer og bruger proxy-benchmarks – ikke direkte bekræftelse."
+    },
+    {
+      "id": "swayne-2024-kvantefordelen-q3",
+      "source": "swayne-2024-kvantefordelen",
+      "author": "Swayne (2024)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er \"goalpost-problemet\" i kvantefordels-debatten?",
+      "answer": "At kravene til hvad der tæller som bevis er blevet strammet efterhånden som eksperimenter er gennemført. Boson sampling, random circuits og nu krav om praktisk nytte – disse krav var ikke en del af den originale definition."
+    },
+    {
+      "id": "swayne-2024-kvantefordelen-q4",
+      "source": "swayne-2024-kvantefordelen",
+      "author": "Swayne (2024)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er \"random circuit sampling\", og hvorfor bruges det?",
+      "answer": "En kvanteprocessor kører et tilfældigt genereret sæt af kvanteporte og måler output. Opgaven er beregningsteknisk veldefineret og skalerer på en måde der adskiller kvante- og klassiske ressourcer skarpt. Men den løser intet praktisk problem."
+    },
+    {
+      "id": "swayne-2024-kvantefordelen-q5",
+      "source": "swayne-2024-kvantefordelen",
+      "author": "Swayne (2024)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er artiklens konklusion om kvantefordelen?",
+      "answer": "At kvantefordelen sandsynligvis allerede er opnået for en snæver, teknisk defineret opgave. Hvad der er uafklaret er ikke fysikken, men om forskersamfundet er enigt om hvad der skal tælle som bevis."
+    },
+    {
+      "id": "swayne-2024-kvantefordelen-q6",
+      "source": "swayne-2024-kvantefordelen",
+      "author": "Swayne (2024)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvorfor er indirekte verificering acceptabelt i frontier science ifølge artiklen?",
+      "answer": "Det er standard videnskabelig praksis: partikelfysik udleder nye partikler fra statistiske overskud; astrofysik udleder sorte huller fra gravitationseffekter. Kvantefordel *kan per definition* ikke verificeres ved klassisk brute-force beregning."
+    },
+    {
+      "id": "swayne-2024-kvantefordelen-q7",
+      "source": "swayne-2024-kvantefordelen",
+      "author": "Swayne (2024)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er den filosofiske (ikke-tekniske) indvending mod random circuit sampling?",
+      "answer": "At random circuit sampling ikke ligner \"rigtig beregning\" – der er ingen meningsfuld input-output-relation, intet problem løses i konventionel forstand. Denne kulturelle ubehag hærdnede efter 2019 til en ny, uformel standard: kvantefordel tæller kun hvis opgaven er nyttig – men dette krav var aldrig del af Preskills originale definition."
+    },
+    {
+      "id": "swayne-2024-kvantefordelen-q8",
+      "source": "swayne-2024-kvantefordelen",
+      "author": "Swayne (2024)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad var begrundelsen for at vælge random circuit sampling frem for mere praktiske opgaver?",
+      "answer": "Tidlig kvantehardware var lille og støjende – uegnet til praktiske algoritmer. Man designede en opgave der var \"maximally forgiving to quantum noise while remaining classically hard.\" Random circuit sampling mødte præcis det krav."
+    },
+    {
+      "id": "uniavisen-2017-kvantecomputer-ku-microsoft-q1",
+      "source": "uniavisen-2017-kvantecomputer-ku-microsoft",
+      "author": "Uniavisen (2017)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er det nye og bemærkelsesværdige ved Microsoft-KU-samarbejdet?",
+      "answer": "At Microsoft fysisk rykker ind på KU's campus og betaler for sit eget laboratorium – en model hvor man ikke kan skelne KU-ansatte fra Microsoft-ansatte. Hidtil har industri-samspil været indirekte via fonde."
+    },
+    {
+      "id": "uniavisen-2017-kvantecomputer-ku-microsoft-q2",
+      "source": "uniavisen-2017-kvantecomputer-ku-microsoft",
+      "author": "Uniavisen (2017)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er KU's primære mål med samarbejdet?",
+      "answer": "En Nobelpris (det er 40 år siden KU sidst fik en, og NBI er fokuspunktet) samt international prestige og muligheder for studerende."
+    },
+    {
+      "id": "uniavisen-2017-kvantecomputer-ku-microsoft-q3",
+      "source": "uniavisen-2017-kvantecomputer-ku-microsoft",
+      "author": "Uniavisen (2017)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er det uafklarede spørgsmål om IP i samarbejdet?",
+      "answer": "Hvem ejer designet til en kvantecomputer og andre opfindelser skabt i det delte laboratorium? Aftalen var fortsat under forhandling ved artiklens udgivelse."
+    },
+    {
+      "id": "uniavisen-2017-kvantecomputer-ku-microsoft-q4",
+      "source": "uniavisen-2017-kvantecomputer-ku-microsoft",
+      "author": "Uniavisen (2017)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad siger prorektor Thomas Bjørnholm om KU's opgave i relation til Microsoft?",
+      "answer": "\"KU's opgave er ikke at produktudvikle grundforskningen – den opgave ligger i virksomhederne. Vores opgave er at få Nobelpriser, få KU's forskning nyttiggjort og skabe fantastiske muligheder for studerende og forskere.\""
+    },
+    {
+      "id": "uniavisen-2017-kvantecomputer-ku-microsoft-q5",
+      "source": "uniavisen-2017-kvantecomputer-ku-microsoft",
+      "author": "Uniavisen (2017)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er risikoen ved samarbejdet ifølge artiklen?",
+      "answer": "At forskningsfriheden kan være truet – det er uklart hvad KU har forpligtet sig til, da aftalen er delvist lukket. Rettigheder og begrænsninger er ikke offentliggjort."
+    },
+    {
+      "id": "uniavisen-2017-kvantecomputer-ku-microsoft-q7",
+      "source": "uniavisen-2017-kvantecomputer-ku-microsoft",
+      "author": "Uniavisen (2017)",
+      "topic": "Kvanteteknologi & KU",
+      "starred": false,
+      "question": "Hvad er den teknologiske fordel ved KU/Microsofts topologiske tilgang sammenlignet med Google og IBM?",
+      "answer": "Den topologiske kvantecomputer bygget på nanotråde af indiumarsenid og aluminium kan relativt let skaleres op og løser i teorien et fundamentalt problem: systemers sårbarhed over for ydre påvirkninger. Google og IBM bruger alternative tilgange med dette problem."
+    },
+    {
+      "id": "uniavisen-2018-universitetets-forretningsmodel-q1",
+      "source": "uniavisen-2018-universitetets-forretningsmodel",
+      "author": "Uniavisen (2018)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": false,
+      "question": "Hvad er Thomas Bjørnholms \"syretest\" for forskningsfrihed?",
+      "answer": "Forskningsfrihed betyder at man kan vælge metode og idé, og diskutere det åbent. Det betyder IKKE at man har ret til at få finansiering – man skal overbevise nogen om at det er værd at investere i."
+    },
+    {
+      "id": "uniavisen-2018-universitetets-forretningsmodel-q2",
+      "source": "uniavisen-2018-universitetets-forretningsmodel",
+      "author": "Uniavisen (2018)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": false,
+      "question": "Hvad er Bjørnholms svar på kritikken om at ekstern finansiering begrænser forskningsfriheden?",
+      "answer": "At idéen altid skal komme først, og pengene derefter. Enhver aftale der bytter om på rækkefølgen ville begynde en \"dødsspiral\" for universitetet. Han mener ikke at fondsfinansiering inherent truer friheden."
+    },
+    {
+      "id": "uniavisen-2018-universitetets-forretningsmodel-q3",
+      "source": "uniavisen-2018-universitetets-forretningsmodel",
+      "author": "Uniavisen (2018)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": false,
+      "question": "Hvad er det \"moderne universitets forretningsmodel\" ifølge Bjørnholm?",
+      "answer": "Et universitets budget er delvist fondsdrevet – ekstern finansiering (~3 mia. af 8 mia. hos KU) betaler for store dele af aktiviteten, med fonde der støtter forskning de selv foretrækker. Ph.d.'er og postdocer er \"arbejdsheste\" i dette system."
+    },
+    {
+      "id": "uniavisen-2018-universitetets-forretningsmodel-q4",
+      "source": "uniavisen-2018-universitetets-forretningsmodel",
+      "author": "Uniavisen (2018)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": false,
+      "question": "Hvad er Heine Andersens modstand mod ekstern finansiering?",
+      "answer": "At de der betaler bestemmer for meget. Prioriteringen overlades til pengestærke aktører, og der kan være anden vigtigere viden vi dermed aldrig får skabt."
+    },
+    {
+      "id": "uniavisen-2018-universitetets-forretningsmodel-q5",
+      "source": "uniavisen-2018-universitetets-forretningsmodel",
+      "author": "Uniavisen (2018)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": false,
+      "question": "Hvad er Bjørnholms pointe om Novo Nordisk Fondens rolle?",
+      "answer": "At Fonden ikke bestemmer den individuelle forskers forskningsfrihed. Men på institutionsniveau kan massive fonde trække hele universiteter i bestemte retninger – og det er et legitimt spørgsmål om det er et strukturelt problem."
+    },
+    {
+      "id": "uniavisen-2018-universitetets-forretningsmodel-q7",
+      "source": "uniavisen-2018-universitetets-forretningsmodel",
+      "author": "Uniavisen (2018)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": false,
+      "question": "Hvad er Bjørnholms svar til unge ph.d.'er og postdocer der håber på fastansættelse på KU?",
+      "answer": "\"Det ærlige signal er: Det mest sandsynlige for dig er, at du skal forlade KU.\" Ph.d.'er og postdocer er her for at bringe viden ud i samfundet – ikke for at ansættes på KU. Det ville svare til en skole der ansatte alle sine egne elever."
+    },
+    {
+      "id": "uniavisen-2018-universitetets-forretningsmodel-q8",
+      "source": "uniavisen-2018-universitetets-forretningsmodel",
+      "author": "Uniavisen (2018)",
+      "topic": "Videnskabsintegritet & Universitetspolitik",
+      "starred": false,
+      "question": "Hvad er \"akademisk prekariat\" i forbindelse med artiklen?",
+      "answer": "Gruppen af unge ph.d.'er og postdocer på midlertidige projektstillinger der protesterer over usikkerhed, skjult overarbejde, uhyrligt tidsforbrug på bevillingsansøgninger og manglende forskningsfrihed pga. prædefinerede ønsker fra bevillingsgivere."
+    },
+    {
+      "id": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben-q1",
+      "source": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben",
+      "author": "Urbina et al. (2022)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad demonstrerede Urbina et al. i deres studie?",
+      "answer": "At et AI-system designet til at finde nye medicin-kandidater let kunne inverteres til at generere potentielt toksiske molekyler – inkl. kendte kemiske kampstoffer og muligvis endnu mere toksiske nye varianter – på under 6 timer."
+    },
+    {
+      "id": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben-q2",
+      "source": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben",
+      "author": "Urbina et al. (2022)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er det tekniske greb der muliggjorde misbruget?",
+      "answer": "En simpel inversion af belønningsfunktionen i det generative ML-system: Fra at belønne lav toksicitet og høj bioaktivitet til at belønne *høj* toksicitet."
+    },
+    {
+      "id": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben-q3",
+      "source": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben",
+      "author": "Urbina et al. (2022)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er det overraskende ved de genererede molekyler?",
+      "answer": "At mange var forudsagt som mere toksiske end VX (en af verdens farligste nervegifter), og at de lå i et kemisk rum adskilt fra de kendte kemiske kampstoffer i træningsdataene – systemet \"opdagede\" nye potentielle kampstoffer."
+    },
+    {
+      "id": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben-q4",
+      "source": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben",
+      "author": "Urbina et al. (2022)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvorfor udgav forfatterne artiklen?",
+      "answer": "Som en bevidst advarsel (\"wake-up call\") til forskersamfundet om dual-use risici i AI-drevet lægemiddeludvikling – en risiko de selv ikke havde overvejet indtil de blev bedt om at præsentere om emnet."
+    },
+    {
+      "id": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben-q5",
+      "source": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben",
+      "author": "Urbina et al. (2022)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er dual-use-problemet i AI-forskning?",
+      "answer": "At de samme modeller, datasæt og infrastrukturer brugt til gavnlige formål (lægemiddeludvikling) potentielt kan bruges til skadelige formål (kemiske våben). Teknologien er neutral; formålet afgøres af brugeren."
+    },
+    {
+      "id": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben-q6",
+      "source": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben",
+      "author": "Urbina et al. (2022)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er det etiske budskab i Urbina et al.?",
+      "answer": "At AI-forskere skal aktivt tænke over dual-use risici fra starten af projektet – ikke vente til konsekvenserne er synlige. Naiviteten (\"det var ikke vores felt\") er ikke en tilstrækkelig forsvar."
+    },
+    {
+      "id": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben-q7",
+      "source": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben",
+      "author": "Urbina et al. (2022)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er det centrale paradoks i artiklens konklusion?",
+      "answer": "*\"We can easily erase the thousands of molecules we created, but we cannot delete the knowledge of how to recreate them.\"* Det er ikke muligt at \"tage opdagelsen tilbage\" – viden om metoden eksisterer."
+    },
+    {
+      "id": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben-q8",
+      "source": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben",
+      "author": "Urbina et al. (2022)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er rollen af \"human in the loop\" i Urbina et al.'s eksperiment, og hvorfor er det relevant?",
+      "answer": "Forfatterne havde bevidst en menneskelig \"don't-go-there\"-stemme i processen. Men med forskning i autonom syntese er det muligt at forestille sig en komplet design-make-test-cyklus uden menneskelig kontrol – og dermed et autonomt kemisk våben."
+    },
+    {
+      "id": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben-q9",
+      "source": "urbina-2022-ai-dobbeltbrug-kemiske-vaaben",
+      "author": "Urbina et al. (2022)",
+      "topic": "AI-etik & Forklarlig AI",
+      "starred": true,
+      "question": "Hvad er Urbina et al.'s foreslåede løsning for at mindske dual-use-risiko?",
+      "answer": "API-baseret adgang til ML-modeller (som GPT-3-modellen der brugte waitlist og indholdskontrol), The Hague Ethical Guidelines som kodeks, rapporteringsstruktur til myndigheder, og etisk træning for computing-studerende."
+    },
+    {
+      "id": "vera-2021-datalogstereotyper-og-mental-sundhed-q1",
+      "source": "vera-2021-datalogstereotyper-og-mental-sundhed",
+      "author": "Vera (2021)",
+      "topic": "Teknologi & Samfund",
+      "starred": false,
+      "question": "Hvad er den stereotypiske datalogist-profil ifølge Vera?",
+      "answer": "Teknologiorienteret, singulært fokuseret på computere, mangler interpersonelle evner, intelligent, fysisk uattraktiv, og maskulin."
+    },
+    {
+      "id": "vera-2021-datalogstereotyper-og-mental-sundhed-q2",
+      "source": "vera-2021-datalogstereotyper-og-mental-sundhed",
+      "author": "Vera (2021)",
+      "topic": "Teknologi & Samfund",
+      "starred": false,
+      "question": "Hvad er \"stereotype threat\" og hvordan er det relevant for CS?",
+      "answer": "Stereotype threat er fænomenet hvor bevidsthed om at tilhøre en gruppe stereotyperet som mindreværdig i et område fører til lavere performance. I CS rammer det bl.a. kvinder der er opmærksomme på at kvinder stereotyperes som dårlige til matematik."
+    },
+    {
+      "id": "vera-2021-datalogstereotyper-og-mental-sundhed-q4",
+      "source": "vera-2021-datalogstereotyper-og-mental-sundhed",
+      "author": "Vera (2021)",
+      "topic": "Teknologi & Samfund",
+      "starred": false,
+      "question": "Hvad er forbindelsen mellem CS-stereotyper og mangfoldighed i feltet?",
+      "answer": "Stereotyperne fungerer som adgangsbarrierer. Individer der ikke ser sig selv i stereotypen (typisk kvinder og minoritetsgrupper) frahldes eller frameldes feltet."
+    },
+    {
+      "id": "vera-2021-datalogstereotyper-og-mental-sundhed-q6",
+      "source": "vera-2021-datalogstereotyper-og-mental-sundhed",
+      "author": "Vera (2021)",
+      "topic": "Teknologi & Samfund",
+      "starred": false,
+      "question": "Hvad er Veras løsning på problemet med stereotypers effekt på mental sundhed?",
+      "answer": "At udfordre og aktivt ændre stereotyperne – ikke blot behandle symptomerne på mental sundhed. Stereotyperne er ikke neutrale; de er aktivt skadelige for feltet og for individer."
+    },
+    {
+      "id": "vera-2021-datalogstereotyper-og-mental-sundhed-q7",
+      "source": "vera-2021-datalogstereotyper-og-mental-sundhed",
+      "author": "Vera (2021)",
+      "topic": "Teknologi & Samfund",
+      "starred": false,
+      "question": "Hvilken metodologi bruger Vera, og hvad er begrænsningerne?",
+      "answer": "Kvalitativ analyse (content analysis, thematic analysis, discourse analysis) af eksisterende tekster. Der er little to no empirical experiments specifikt om CS-stereotypers effekt på mental sundhed. Kilderne er primært fra USA og på engelsk."
+    },
+    {
+      "id": "vera-2021-datalogstereotyper-og-mental-sundhed-q8",
+      "source": "vera-2021-datalogstereotyper-og-mental-sundhed",
+      "author": "Vera (2021)",
+      "topic": "Teknologi & Samfund",
+      "starred": false,
+      "question": "Hvad er paradokset i intelligens-stereotypen for CS?",
+      "answer": "Stereotypen glorificerer høj intelligens, men et 2017-studie i *Intelligence* viser at høj IQ medfører øget risiko for psykologiske lidelser (ADHD, angst, mood disorders) via \"overexcitabilities\". Selve identiteten som \"genius\" kan altså prædisponere til psykiske vanskeligheder."
+    },
+    {
+      "id": "vera-2021-datalogstereotyper-og-mental-sundhed-q10",
+      "source": "vera-2021-datalogstereotyper-og-mental-sundhed",
+      "author": "Vera (2021)",
+      "topic": "Teknologi & Samfund",
+      "starred": false,
+      "question": "Hvad er \"loneliness epidemic\" og dets relevans for CS?",
+      "answer": "Dr. Vivek Murthy advarer om en loneliness epidemic i arbejdspladsen. CS-stereotypen om manglende interpersonelle evner og at man arbejder alene kan forværre social isolation, som medfører mental sluggishness, emotionel stress og dårlig teampræstation."
+    },
+    {
+      "id": "vera-2021-datalogstereotyper-og-mental-sundhed-q11",
+      "source": "vera-2021-datalogstereotyper-og-mental-sundhed",
+      "author": "Vera (2021)",
+      "topic": "Teknologi & Samfund",
+      "starred": false,
+      "question": "Hvordan skader maskulinitets-stereotypen kvinder i CS specifikt?",
+      "answer": "Stereotypen om en uattraktiv, maskulin datalogist er uforenelig med traditionelle forventninger til kvinder. Maskulin norm om suppression of feelings hindrer kvinder i at anerkende og søge hjælp til mentale problemer. Sexuel chikane og diskrimination fra mandlige CS-ere er dokumenteret. Kombinationen skaber exclusion og vulnerability."
+    },
+    {
+      "id": "version2-2025-statsligt-it-projekt-5-mia-q2",
+      "source": "version2-2025-statsligt-it-projekt-5-mia",
+      "author": "Version2 (2025)",
+      "topic": "Danske IT-projekter",
+      "starred": true,
+      "question": "Hvad er Erik Frøkjærs centrale kritik af ICE-projektet?",
+      "answer": "At det er \"et skoleeksempel på, hvordan man absolut ikke skal bruge teknologi\" – ingen forstår hvad systemet gør, der er ikke ét solidt datagrundlag for at det er bedre end det gamle system, og vi \"står tilbage med noget juks.\""
+    },
+    {
+      "id": "version2-2025-statsligt-it-projekt-5-mia-q3",
+      "source": "version2-2025-statsligt-it-projekt-5-mia",
+      "author": "Version2 (2025)",
+      "topic": "Danske IT-projekter",
+      "starred": true,
+      "question": "Hvad kalder Frøkjær årsagen til at projektet ikke stoppedes i tide?",
+      "answer": "At projektet blev så stort og \"oppustet, at man ikke nænner at punktere ballonen\" – et klassisk eksempel på sunk cost-faldgrube i offentlige IT-projekter."
+    },
+    {
+      "id": "version2-2025-statsligt-it-projekt-5-mia-q5",
+      "source": "version2-2025-statsligt-it-projekt-5-mia",
+      "author": "Version2 (2025)",
+      "topic": "Danske IT-projekter",
+      "starred": true,
+      "question": "Hvad er \"sort boks\"-problemet i ICE-systemet?",
+      "answer": "Frøkjær påpeger at ingen – hverken inden for eller uden for projektet – forstår hvad der foregår inde i systemet. Manglende gennemsigtighed og forståelighed er både et styringsproblem og et demokratisk problem."
+    },
+    {
+      "id": "soerensen-2025-kap1-q1",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad er Helge Krags definition af videnskab?",
+      "answer": "Videnskab er en systematisk, metodisk og kritisk søgen efter viden om verden. Viden er ikke videnskabelig blot fordi den er sand, men fordi den er frembragt på den rigtige måde – dvs. via anerkendte metoder der muliggør kontrol og kritik fra andre."
+    },
+    {
+      "id": "soerensen-2025-kap1-q2",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad er forskellen på realvidenskab og formalvidenskab?",
+      "answer": "Realvidenskab (empirisk videnskab) beskæftiger sig med den faktiske verden – fænomener der eksisterer i tid og rum og undersøges empirisk (fx fysik, biologi). Formalvidenskab beskæftiger sig med formelle strukturer og logiske relationer uafhængigt af empiri (fx matematik, logik) – påstande bevises via deduktion, ikke eksperiment."
+    },
+    {
+      "id": "soerensen-2025-kap1-q3",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": false,
+      "question": "Hvad er induktiv slutning, og hvad er det klassiske problem med den?",
+      "answer": "Induktion er at slutte fra mange enkeltobservationer til en generel lov: 'Alle svaner jeg har set er hvide → alle svaner er hvide.' Problemet (Humes induktionsproblem): man kan aldrig observere alle tilfælde, og fortiden garanterer ikke fremtiden. Induktionsprincippet kan hverken bevises deduktivt eller induktivt (cirkulært)."
+    },
+    {
+      "id": "soerensen-2025-kap1-q4",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": false,
+      "question": "Hvad er deduktiv slutning, og hvad adskiller den fra induktion?",
+      "answer": "Deduktion slutter fra generelle præmisser til specifikke konklusioner. Fx: 'Alle metaller leder strøm + kobber er et metal → kobber leder strøm.' Konklusionen følger nødvendigvis – er præmisserne sande, er konklusionen garanteret sand. Modsat induktion tilføjer deduktion ingen ny empirisk viden."
+    },
+    {
+      "id": "soerensen-2025-kap1-q5",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": false,
+      "question": "Hvad er forskellen på deskriptive og normative udsagn i videnskabelig kontekst?",
+      "answer": "Deskriptive udsagn beskriver hvad der er tilfældet ('Vand koger ved 100°C'). Normative udsagn foreskriver hvad der bør være tilfældet ('Forsøgspersoner bør give informeret samtykke'). Videnskab producerer primært deskriptiv viden, men normative spørgsmål om metode og etik er uundgåelige i videnskabelig praksis."
+    },
+    {
+      "id": "soerensen-2025-kap1-q6",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad er Duhem-Quine-tesen?",
+      "answer": "Ingen hypotese kan testes isoleret – den testes altid i sammenhæng med et netværk af hjælpehypoteser og baggrundsantagelser. Hvis eksperimentet giver forkert resultat, kan man redde kernehypotesen ved at revidere en hjælpehypotese i stedet. Data underbestemmer dermed teorivalget: der er altid mere end én rationel reaktion på et negativt testresultat."
+    },
+    {
+      "id": "soerensen-2025-kap1-q7",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad er Poppers hypotetisk-deduktive metode og falsifikationsprincippet?",
+      "answer": "En videnskabelig teori skal være falsificerbar – fremstille forudsigelser der principielt kan vises falske. Metoden: (1) opstil en dristig hypotese, (2) udled testbare konsekvenser, (3) test dem, (4) behold eller forkast. Hvad der ikke kan falsificeres, er ikke videnskab. Popper bruger dette til at afgrænse videnskab fra pseudovidenskab (demarkationsproblemet)."
+    },
+    {
+      "id": "soerensen-2025-kap1-q8",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad er et paradigme i Kuhns forstand, og hvad er et paradigmeskifte?",
+      "answer": "Et paradigme er den dominerende videnskabelige model i et fagfelt: et sæt eksemplarer, teorier, metoder og værdier som det videnskabelige samfund deler. Det strukturerer hvad der er legitime forskningsspørgsmål og acceptable svar. Et paradigmeskifte sker når akkumulerede anomalier ikke længere kan absorberes inden for paradigmet – fx Kopernikus, Newton, Einstein. Kuhn sammenligner det med en gestalt-switch."
+    },
+    {
+      "id": "soerensen-2025-kap1-q9",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad er normalvidenskab ifølge Kuhn?",
+      "answer": "Normalvidenskab er den daglige videnskabelige aktivitet inden for et etableret paradigme. Forskerne løser 'puslespil' (puzzle-solving): anomalier forklares inden for paradigmet frem for at udfordre det. Paradigmet er taget for givet og diskuteres ikke. Det meste af al videnskab er normalvidenskab – det er ikke et negativt udtryk hos Kuhn."
+    },
+    {
+      "id": "soerensen-2025-kap1-q10",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad er Kuhns disciplinærmatrix?",
+      "answer": "Kuhns udvidede begreb for paradigme, bestående af fire komponenter: (1) symbolske generaliseringer (formler/love), (2) metafysiske antagelser (ontologi – hvad der eksisterer), (3) værdier (præcision, konsistens, frugtbarhed, enkelhed), og (4) eksemplarer (konkrete løste problemer der tjener som forbilleder for nye problemer). Tilsammen udgør de den videnskabelige praksis' 'stofskifte'."
+    },
+    {
+      "id": "soerensen-2025-kap1-q11",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad mener Kuhn med inkommensurabilitet?",
+      "answer": "At to konkurrerende paradigmer ikke kan sammenlignes direkte på en neutral, fælles basis. Tilhængere af forskellige paradigmer bruger samme ord med forskellig mening og ser bogstaveligt talt forskellige ting i det samme eksperiment. Der findes ingen teori-neutral observationsbase. Paradigmeskiftet er nærmere en konversion end en rent rationel beslutning baseret på evidens."
+    },
+    {
+      "id": "soerensen-2025-kap1-q12",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad er en nomologisk maskine (Nancy Cartwright)?",
+      "answer": "Et fastsat arrangement af elementer med stabile kausale kræfter der tilsammen producerer regelmæssige mønstre – lovmæssigheder. Naturlove opstår ikke af sig selv i naturen; de kræver specifikke, kontrollerede betingelser. Laboratoriet er selv en nomologisk maskine. Pointen: videnskabelige love er lokale og betingede, ikke universelle sandheder om en ukontrolleret virkelighed."
+    },
+    {
+      "id": "soerensen-2025-kap1-q13",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": false,
+      "question": "Hvad er logisk positivisme og meningskriteriet?",
+      "answer": "En videnskabsfilosofisk retning (Wiener-kredsen, 1920-30'erne: Schlick, Carnap, Neurath). Meningskriteriet: et udsagn er kun meningsfuldt hvis det enten (a) er empirisk verificerbart eller (b) logisk/analytisk sandt. Alt andet – metafysik, etik, teologi – er bogstaveligt talt meningsløst (kognitivt tomt). 'Meningen af et udsagn er dets verifikationsmetode.'"
+    },
+    {
+      "id": "soerensen-2025-kap1-q14",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad er induktionsproblemet (Hume)?",
+      "answer": "Det er umuligt logisk at begrunde at gentagne observationer i fortiden giver ret til at forvente det samme i fremtiden. Induktionsprincippet kan ikke bevises deduktivt (ikke en logisk nødvendighed) og kan ikke bevises induktivt (cirkulært). Popper svarede ved at opgive verifikation til fordel for falsifikation som kriterium for videnskabelighed."
+    },
+    {
+      "id": "soerensen-2025-kap1-q15",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad er underbestemthedsproblemet (theory underdetermination)?",
+      "answer": "De samme observationsdata er altid kompatible med flere logisk mulige teorier. Data alene bestemmer aldrig entydigt hvilken teori der er korrekt – ikke-empiriske faktorer som enkelhed, elegance og frugtbarhed spiller altid en rolle i teorivalget. Underbestemthed er en konsekvens af Duhem-Quine-tesen og viser at videnskabelig objektivitet er mere kompleks end naiv empirisme antager."
+    },
+    {
+      "id": "soerensen-2025-kap1-q16",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": true,
+      "question": "Hvad er Harry Collins' 'eksperimenters regress'?",
+      "answer": "En cirkelstruktur: for at vide om et eksperiment er vellykket, skal man vide om resultatet er korrekt. Men for at vide om resultatet er korrekt, skal man vide om eksperimentet var vellykket. Der er ingen teori-neutral måde at bryde cirklen på. Collins viser at den løses socialt – via konsensus, autoritet og forhandling i forskersamfundet, ikke via 'ren' evidens."
+    },
+    {
+      "id": "soerensen-2025-kap1-q17",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap1",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabsteori & Erkendelse",
+      "starred": false,
+      "question": "Hvad er forskellen på a priori-viden og a posteriori-viden?",
+      "answer": "A priori-viden kendes uafhængigt af erfaring – fx matematiske sandheder og logiske tautologier ('2+2=4', 'Alle ungkarle er ugifte'). A posteriori-viden stammer fra empirisk observation ('Vand koger ved 100°C ved 1 atm'). Formalvidenskaber producerer primært a priori-viden; realvidenskaber primært a posteriori."
+    },
+    {
+      "id": "soerensen-2025-kap2-q1",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap2",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabssociologi & Forskningspolitik",
+      "starred": true,
+      "question": "Hvad er det humboldtske universitetsideal?",
+      "answer": "Wilhelm von Humboldts ideal fra grundlæggelsen af Berlins Universitet (1810): forskning og undervisning er uadskillelige (Einheit von Forschung und Lehre), og universitetet skal beskyttes mod statslig og kommerciel indblanding. Forskning drives af ren nysgerrighed (Lehrfreiheit og Lernfreihed). Viden er et mål i sig selv. Idealet er normativet bag forestillingen om akademisk frihed."
+    },
+    {
+      "id": "soerensen-2025-kap2-q2",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap2",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabssociologi & Forskningspolitik",
+      "starred": true,
+      "question": "Hvad er Robert Mertons CUDOS-normer?",
+      "answer": "Fire normer der ifølge Merton (1942) karakteriserer idealet for videnskabelig praksis: Communalism – viden er fælles ejendom og skal deles åbent, Universalism – videnskabelig viden vurderes uafhængigt af forskerens identitet/nationalitet, Disinterestedness – forskning drives ikke af egeninteresse, Organized Skepticism – systematisk og institutionaliseret tvivl om alle påstande. CUDOS er et normativt ideal, ikke en empirisk beskrivelse."
+    },
+    {
+      "id": "soerensen-2025-kap2-q3",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap2",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabssociologi & Forskningspolitik",
+      "starred": true,
+      "question": "Hvad er den lineære model for videnskab og innovation?",
+      "answer": "Modellen fra Vannevar Bushs rapport 'Science – The Endless Frontier' (1945): grundforskning → anvendt forskning → teknologisk udvikling → samfundsmæssig nytte. Grundforskning er input til en envejs-kæde der ender i innovation. Modellen begrundede massiv offentlig støtte til grundforskning efter 2. verdenskrig. Kritiseres for at være for simpel – teknologi driver også grundforskning, og kæden er ikke lineær."
+    },
+    {
+      "id": "soerensen-2025-kap2-q4",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap2",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabssociologi & Forskningspolitik",
+      "starred": false,
+      "question": "Hvad er forskellen på grundforskning og anvendt forskning?",
+      "answer": "Grundforskning sigter mod at udvide viden uden et specifikt anvendelsesmål – drevet af nysgerrighed og ønske om at forstå grundlæggende principper. Anvendt forskning sigter mod at løse konkrete praktiske problemer. Skellet er analytisk – i praksis overlapper de to former, og Stokes' model viser at de ikke er modsætninger men dimensioner."
+    },
+    {
+      "id": "soerensen-2025-kap2-q5",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap2",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabssociologi & Forskningspolitik",
+      "starred": true,
+      "question": "Hvad er John Zimans skel mellem akademisk og postakademisk videnskab?",
+      "answer": "Akademisk videnskab (CUDOS): fri, åben, nysgerhedsdrevet, individuel forsker med bred autonomi. Postakademisk videnskab (fra ~1970'erne): industrialiseret, teambaseret, projektorienteret, eksternt finansieret og resultatorienteret. Ziman beskriver overgangen som en fundamental ændring i videnskabens sociale struktur og mål – ikke en forbedring, men en transformation med tab af den akademiske ethos."
+    },
+    {
+      "id": "soerensen-2025-kap2-q6",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap2",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabssociologi & Forskningspolitik",
+      "starred": true,
+      "question": "Hvad er PLACE-normerne, og hvem beskrev dem?",
+      "answer": "John Ziman beskrev PLACE som den industrielle forsknings etos – modpolen til Mertons CUDOS: Proprietary (viden er privat ejendom, ikke delt), Local (relevant for virksomheden, ikke universelt), Authoritarian (ledelsen sætter dagsordenen), Commissioned (bestilt til et specifikt formål), Expert (ekspertrolle, ikke fri forsker). PLACE beskriver forskning i industriel og kommerciel kontekst."
+    },
+    {
+      "id": "soerensen-2025-kap2-q7",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap2",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabssociologi & Forskningspolitik",
+      "starred": true,
+      "question": "Hvad er Stokes' model (Pasteurs kvadrant)?",
+      "answer": "Donald Stokes (1997) forkaster den lineære model og opstiller en 2×2-matrix: grundlæggerviden (høj/lav) × anvendelsesfokus (høj/lav). Bohr-kvadrant: høj grundviden, lavt anvendelsesfokus (ren grundforskning). Edison-kvadrant: lavt grundvidenfokus, høj anvendelse (ren problemløsning). Pasteur-kvadrant: høj på begge – 'use-inspired basic research'. Pasteurs kvadrant er idealet: forskning der er grundlæggende og anvendelsesorienteret på én gang."
+    },
+    {
+      "id": "soerensen-2025-kap2-q8",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap2",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Videnskabssociologi & Forskningspolitik",
+      "starred": false,
+      "question": "Hvad er Pasteurs trekant, og hvad er dens relevans for datalogi?",
+      "answer": "Pasteurs trekant beskriver en ikke-lineær relation mellem tre poler: grundforskning, teknologiudvikling og samfundsmæssig brug. Pilene går i alle retninger – samfundsbehov driver forskning, teknologi driver grundforskning osv. For datalogi er dette centralt: software og algoritmer opstår typisk i krydsfeltet, og det er svært at klassificere datalogisk viden som rent empirisk, rent formel eller rent teknisk."
+    },
+    {
+      "id": "soerensen-2025-kap3-q1",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": true,
+      "question": "Hvad er en Turingmaskine?",
+      "answer": "En abstrakt beregningsmodel (Turing, 1936): et uendeligt tape opdelt i celler, et læse/skrive-hoved og en tilstandsmaskine med et endeligt sæt regler (transitionsfunktion). Den er det formelle fundament for begrebet 'algoritme' og definerer hvad der overhovedet er beregnelig. Den universelle Turingmaskine er den teoretiske forløber for den moderne computer: ét design der kan simulere enhver anden TM."
+    },
+    {
+      "id": "soerensen-2025-kap3-q2",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": true,
+      "question": "Hvad var Hilberts program, og hvorfor fejlede det?",
+      "answer": "David Hilberts ambition (1920'erne): at formalisere al matematik i ét komplet, konsistent og afgørbart aksiomsystem – (1) alle sande sætninger kan bevises, (2) ingen modsigelser, (3) der eksisterer en algoritme der afgør om en sætning er sand. Programmet fejlede totalt: Gödel (1931) beviste at (1) og (2) ikke kan opfyldes samtidig; Turing (1936) beviste at (3) er umuligt (halting-problemet)."
+    },
+    {
+      "id": "soerensen-2025-kap3-q3",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": true,
+      "question": "Hvad er Gödels ufuldstændighedssætninger, og hvad betyder de for Hilberts program?",
+      "answer": "Gödel (1931): (1) Første ufuldstændighedssætning – ethvert konsistent, tilstrækkelig stærkt formelt system indeholder sande sætninger der ikke kan bevises inden for systemet. (2) Anden ufuldstændighedssætning – systemet kan ikke bevise sin egen konsistens. Beviset bruger selvreference. Resultatet knuste Hilberts program: matematik kan ikke fuldt ud formaliseres og er fundamentalt ufuldstændig."
+    },
+    {
+      "id": "soerensen-2025-kap3-q4",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": true,
+      "question": "Hvad er Church-Turing-tesen?",
+      "answer": "En uformel tese (ikke et bevis): alt hvad der intuitivt er 'beregnelig' – kan beregnes mekanisk trin-for-trin af et menneske med ubegrænset tid og papir – kan også beregnes af en Turingmaskine. Church's λ-kalkulus og Turings maskiner viste sig at være beregningsækvivalente. Tesen definerer beregningens grænser og er fundamentet for hvad der er muligt i datalogi."
+    },
+    {
+      "id": "soerensen-2025-kap3-q5",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": true,
+      "question": "Hvad er den universelle Turingmaskine, og hvad er dens historiske betydning?",
+      "answer": "En Turingmaskine der kan simulere enhver anden Turingmaskine ved at tage dens beskrivelse og input som sit eget input. Den universelle TM er den teoretiske forløber for den moderne stored-program computer: ét stykke hardware der kan køre ethvert program. Adskillelsen af hardware (maskinen) og software (beskrivelsen) stammer herfra."
+    },
+    {
+      "id": "soerensen-2025-kap3-q6",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": false,
+      "question": "Hvad er afgørbarhed (decidability)?",
+      "answer": "Et problem er afgørbart hvis der eksisterer en Turingmaskine (algoritme) der for alle mulige input altid terminerer med et korrekt ja/nej-svar. Mange praktisk vigtige problemer er uafgørbare – der eksisterer ingen algoritme der løser dem generelt. Afgørbarheden markerer en fundamental grænse for hvad der er beregnelig."
+    },
+    {
+      "id": "soerensen-2025-kap3-q7",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": true,
+      "question": "Hvad er halting-problemet, og hvad beviste Turing?",
+      "answer": "Spørgsmål: 'Givet en vilkårlig Turingmaskine M og input w – vil M nogensinde stoppe?' Turing beviste (1936) via diagonaliseringsargument at der ikke eksisterer en generel algoritme der kan besvare dette for alle M og w. Beviset er strukturelt lig Gödels: selvreference fører til modstrid. Halting-problemet er det klassiske uafgørbare problem og viser at datalogi har fundamentale grænser."
+    },
+    {
+      "id": "soerensen-2025-kap3-q8",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": false,
+      "question": "Hvad er Juris Hartmanis' bidrag til datalogi?",
+      "answer": "Hartmanis er en af grundlæggerne af beregningskompleksitetsteori (computational complexity theory), for hvilket han modtog Turing Award (1993, med Richard Stearns). Han formaliserede klassificeringen af problemer efter beregningsmæssig sværhedsgrad (tidskompleksitet, pladskompleksitet) og bidrog til at formulere P vs. NP-spørgsmålet – et af datalogiens centrale åbne problemer."
+    },
+    {
+      "id": "soerensen-2025-kap3-q9",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": true,
+      "question": "Hvad er Robin K. Hills filosofiske definition af en algoritme?",
+      "answer": "Hill (2016) definerer en algoritme som en endelig, abstrakt, effektiv, sammensat kontrolstruktur: Endelig – afslutter på et tidspunkt, Abstrakt – er ikke et konkret program eller maskinkode men en idé, Effektiv – kan udføres trin for trin uden kreativitet eller fortolkning, Sammensat – kombinerer enklere trin via kontrolstrukturer (sekvens, valg, løkke). Definitionen adskiller algoritmen fra det matematiske problem og fra implementeringen."
+    },
+    {
+      "id": "soerensen-2025-kap3-q10",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": false,
+      "question": "Hvad er softwarestakken?",
+      "answer": "De hierarkiske abstraktionslag i et computersystem: (1) hardware/kredsløb, (2) maskinsprog (binær kode), (3) assembler, (4) operativsystem, (5) programmeringssprog og compilere, (6) biblioteker og frameworks, (7) applikationer. Hvert lag abstraherer det underliggende og tilbyder en grænseflade opad. Stakken muliggør at programmøren arbejder med højniveauabstraktioner uden at kende hardwaredetaljer."
+    },
+    {
+      "id": "soerensen-2025-kap3-q11",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": true,
+      "question": "Hvad er Donald MacKenzies begreb om 'beviskulturer' (cultures of proof)?",
+      "answer": "MacKenzie viser at hvad der tæller som et gyldigt bevis varierer radikalt mellem kontekster. Han opstiller et spektrum fra uformel overbevisning over peer review og formel matematisk bevis til maskinkontrolleret bevis. Fx har flysoftware-industrien andre krav end akademisk matematik. Begrebet viser at 'bevis' er socialt konstrueret og kontekstafhængigt – ikke en absolut, neutral kategori."
+    },
+    {
+      "id": "soerensen-2025-kap3-q12",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": false,
+      "question": "Hvad er Bell-LaPadula-modellen?",
+      "answer": "En formel adgangskontrolmodel for computersikkerhed (Bell & LaPadula, 1973), udviklet til militære systemer med klassificeringsniveauer. To kerneprincipper: (1) 'No read up' – en bruger kan ikke læse data på et højere klassificeringsniveau, (2) 'No write down' – en bruger kan ikke skrive til et lavere niveau (forhindrer utilsigtet lækage). Modellen formaliserer fortrolighed men negligerer integritet og tilgængelighed."
+    },
+    {
+      "id": "soerensen-2025-kap3-q13",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": true,
+      "question": "Hvad er Nick Seavers sociologiske forståelse af algoritmer?",
+      "answer": "Seaver argumenterer (inspireret af STS) for at algoritmer ikke er neutrale tekniske konstruktioner, men sociale og kulturelle fænomener indlejret i organisationskulturer, magtrelationer og menneskelige forestillinger. Den samme tekniske algoritme fungerer og betyder noget forskelligt i forskellige sociale kontekster. At studere algoritmer kræver etnografiske metoder – man må se på hvem der bygger dem, under hvilke betingelser, og til hvad."
+    },
+    {
+      "id": "soerensen-2025-kap3-q14",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap3",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teoretisk Datalogi & Beregning",
+      "starred": true,
+      "question": "Hvad er et socioteknisk system?",
+      "answer": "Et system der uadskillelig kombinerer sociale og tekniske komponenter. Begrebet (fra Science and Technology Studies, STS) betoner at teknologier ikke er neutrale artefakter – de er indlejret i sociale strukturer, magtrelationer og kulturelle praksisser. Man kan ikke forstå teknologien uden at forstå det sociale, og vice versa. For datalogi: software er aldrig blot kode, men altid et socioteknisk objekt."
+    },
+    {
+      "id": "soerensen-2025-kap4-q1",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap4",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologihistorie & Computere",
+      "starred": false,
+      "question": "Hvad er forskellen på ENIAC og EDVAC?",
+      "answer": "ENIAC (1945): Første elektroniske, generelt programmerbare computer, men uden lagret program – programmer blev kodet ved at omkable maskinen manuelt. EDVAC (1949): Første computer designet til stored-program-arkitektur (von Neumann-arkitekturen), hvor program og data begge lagres i den samme hukommelse. EDVAC er den konceptuelle grundmodel for alle moderne computere."
+    },
+    {
+      "id": "soerensen-2025-kap4-q2",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap4",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologihistorie & Computere",
+      "starred": false,
+      "question": "Hvad er den moderne definition af en computer (Copeland 2020)?",
+      "answer": "Copeland definerer en computer som en enhed der: (1) er programmerbar – kan udføre vilkårlige instruktionssekvenser, (2) kan udføre aritmetiske og logiske operationer, og (3) har hukommelse til at lagre både data og program. Definitionen adskiller moderne computere fra ældre mekaniske regnemaskiner ved at betone at programmet er lagret og ikke fast hardwired."
+    },
+    {
+      "id": "soerensen-2025-kap4-q3",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap4",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologihistorie & Computere",
+      "starred": true,
+      "question": "Hvad er von Neumann-arkitekturen?",
+      "answer": "Computerarkitektur beskrevet i von Neumanns rapport om EDVAC (1945): (1) CPU med ALU og kontrolenhed, (2) Hukommelse der lagrer både program og data i samme adresserum (stored program concept), (3) Input/output-enheder, (4) Bus der forbinder komponenterne. Det afgørende: program og data lagres i samme hukommelse – dette gør det muligt at ændre programmer ved at ændre data. Næsten alle moderne computere bygger på denne arkitektur."
+    },
+    {
+      "id": "soerensen-2025-kap4-q4",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap4",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologihistorie & Computere",
+      "starred": true,
+      "question": "Hvad er quantum advantage/supremacy, og hvad er debatten om begrebet?",
+      "answer": "Kvantesupremacy (Google, 2019): en kvantecomputer løser et specifikt problem hurtigere end den bedste klassiske supercomputer. Quantum advantage: bredere term – kvantecomputer yder bedre for et praktisk nyttigt problem. Debatten: (1) Random circuit sampling er konstrueret til kvantecomputere – er det et meningsfuldt problem? (2) IBM bestred Googles påstand. (3) Kvantefordel for reelle applikationer er endnu ikke demonstreret entydigt."
+    },
+    {
+      "id": "soerensen-2025-kap4-q5",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap4",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologihistorie & Computere",
+      "starred": true,
+      "question": "Hvad er Thomas Hughes' begreb om teknologiske systemer og heterogene netværk?",
+      "answer": "Hughes ('Networks of Power', 1983) argumenterer for at store teknologier – el-net, jernbaner, computere – er heterogene systemer der kombinerer fysiske artefakter, menneskelige aktører, institutioner, lovgivning og viden. Systemer opbygger 'momentum' (teknologisk inerti) der gør dem svære at ændre selv når bedre alternativer eksisterer. Den centrale aktør er 'system builder' (fx Edison) der koordinerer hele netværket."
+    },
+    {
+      "id": "soerensen-2025-kap4-q6",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap4",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologihistorie & Computere",
+      "starred": true,
+      "question": "Hvad er teknologisk determinisme, og hvad er kritikken?",
+      "answer": "Teknologisk determinisme: teknologiudvikling følger sin egen indre logik og bestemmer samfundets udvikling, ikke omvendt. 'Hard' version: teknologi determinerer alt. 'Soft' version: teknologi er den vigtigste faktor men ikke den eneste. Kritikken (SCOT, Winner, Hughes): teknologi er socialt formet – designvalg afspejler magtforhold og kulturelle værdier. Langdon Winner: artefakter har 'politics' – de er ikke neutrale."
+    },
+    {
+      "id": "soerensen-2025-kap4-q7",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap4",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologihistorie & Computere",
+      "starred": true,
+      "question": "Hvad er dual-use-problematikken i teknologi?",
+      "answer": "Dual-use: teknologier der kan bruges til både civile og militære/skadelige formål. Eksempler: kryptering, droner, AI-modeller, biologisk forskning. Urbina et al. (2022) viste at en AI-model til medicinsk stofdesign på 6 timer genererede 40.000 kemiske kampstoffer. Dual-use rejser spørgsmål om forskerens ansvar, eksportkontrol, og om neutral videnskab er mulig."
+    },
+    {
+      "id": "soerensen-2025-kap5-q1",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap5",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Softwareudvikling & Programmeringssprog",
+      "starred": true,
+      "question": "Hvad er modularisering i software, og hvad er Parnas' information hiding-princip?",
+      "answer": "Modularisering er opdeling af et program i selvstændige, veldefinerede moduler med klare grænseflader. Parnas (1972): 'information hiding' – hvert modul skjuler sine interne detaljer fra resten af systemet. Formålet: (1) reduktion af kompleksitet, (2) moduler kan ændres uafhængigt, (3) genbrug af kode. Modularisering er et fundamentalt svar på software-krisens problem med ukontrollabel kompleksitet."
+    },
+    {
+      "id": "soerensen-2025-kap5-q2",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap5",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Softwareudvikling & Programmeringssprog",
+      "starred": true,
+      "question": "Hvad er abstraktion i programmering, og hvorfor er det centralt?",
+      "answer": "Abstraktion er at skjule implementationsdetaljer og kun eksponere det nødvendige interface. Eksempler: funktioner, klasser, API'er, operativsystemkald. Abstraktion muliggør at arbejde på et højere konceptuelt niveau uden at bekymre sig om underliggende detaljer – det er det fundamentale princip bag softwarestakken. Uden abstraktion ville alle programmer skulle skrives i maskinkode."
+    },
+    {
+      "id": "soerensen-2025-kap5-q3",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap5",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Softwareudvikling & Programmeringssprog",
+      "starred": false,
+      "question": "Hvad er en grænseflade (interface) i software?",
+      "answer": "En klart defineret kontrakt mellem to moduler eller systemer, der specificerer hvad et modul tilbyder (operationer, parametre, returværdier) uden at afsløre den interne implementering. API (Application Programming Interface) er det mest udbredte eksempel. Gode grænseflader muliggør løs kobling (loose coupling) – moduler kan udskiftes uden at andre moduler ændres, så længe grænsefladen er stabil."
+    },
+    {
+      "id": "soerensen-2025-kap5-q4",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap5",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Softwareudvikling & Programmeringssprog",
+      "starred": false,
+      "question": "Hvad er første- og andengenerationsprogrammeringssprog?",
+      "answer": "Førstegenerations (1GL): maskinsprog – binær kode (0'er og 1'er) der udføres direkte af CPU'en. Maskin- og processorspecifikt. Andengenerations (2GL): assembler – mnemoniske koder (fx MOV AX, ADD BX) der repræsenterer maskininstruktioner én-til-én og oversættes af en assembler. Begge kræver kendskab til den specifikke hardware og er ikke portable til andre arkitekturer."
+    },
+    {
+      "id": "soerensen-2025-kap5-q5",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap5",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Softwareudvikling & Programmeringssprog",
+      "starred": true,
+      "question": "Hvad er forskellen på imperativ og deklarativ programmering?",
+      "answer": "Imperativ programmering: programmøren specificerer hvordan computeren løser problemet – eksplicitte trin-for-trin instruktioner der ændrer programmets tilstand (fx C, Python, Java). Deklarativ programmering: programmøren specificerer hvad der ønskes som resultat, ikke hvordan det opnås (fx SQL, Prolog, HTML). Deklarativ kode abstraherer eksekveringsdetaljerne væk og er typisk mere kortfattet og fejltolerant."
+    },
+    {
+      "id": "soerensen-2025-kap5-q6",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap5",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Softwareudvikling & Programmeringssprog",
+      "starred": true,
+      "question": "Hvad er vandfaldsmodellen for softwareudvikling, og hvad er dens svaghed?",
+      "answer": "En sekventiel udviklingsmodel: (1) Kravspecifikation → (2) Design → (3) Implementering → (4) Test → (5) Vedligehold. Hver fase afsluttes før næste begynder. Svaghed: kravene ændrer sig undervejs i praksis, og det er dyrt og svært at gå tilbage til tidligere faser. Modellen antager at man kan specificere alle krav fuldt ud fra starten – hvilket sjældent holder."
+    },
+    {
+      "id": "soerensen-2025-kap5-q7",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap5",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Softwareudvikling & Programmeringssprog",
+      "starred": true,
+      "question": "Hvad er den agile metode, og hvad er dens kerneværdier?",
+      "answer": "En iterativ og inkrementel tilgang til softwareudvikling. Agile Manifesto (2001) prioriterer: individer og interaktioner over processer og værktøjer, fungerende software over dokumentation, samarbejde med kunden over kontraktforhandling, reagere på forandring over at følge en plan. Udvikles i korte sprints med hyppige leverancer og løbende feedback frem for én stor plan der følges slavisk."
+    },
+    {
+      "id": "soerensen-2025-kap5-q8",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap5",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Softwareudvikling & Programmeringssprog",
+      "starred": false,
+      "question": "Hvad er Theo Mandels 3 gyldne regler for brugergrænsefladedesign?",
+      "answer": "Mandels tre principper for UI-design: (1) Sæt brugeren i kontrol – brugeren skal kunne fortryde handlinger og styre tempo, (2) Reducer brugerens hukommelsesbyrde – systemet skal huske for brugeren, ikke omvendt, (3) Lav en konsistent brugergrænseflade – ens handlinger giver ens resultater på tværs af systemet. Principperne stammer fra kognitiv psykologi."
+    },
+    {
+      "id": "soerensen-2025-kap5-q9",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap5",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Softwareudvikling & Programmeringssprog",
+      "starred": false,
+      "question": "Hvad betyder det at et system er Turing-komplet?",
+      "answer": "Et system er Turing-komplet hvis det kan simulere enhver Turingmaskine – dvs. beregne enhver beregnelig funktion givet tilstrækkelig tid og hukommelse. De fleste moderne programmeringssprog er Turing-komplette (C, Python, Java). Interessant: også nogle uventede systemer er Turing-komplette, fx Microsoft Excel og Minecraft. Turing-komplethed er et mål for beregningskraft."
+    },
+    {
+      "id": "soerensen-2025-kap6-q1",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap6",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Modellering & Epistemologi",
+      "starred": true,
+      "question": "Hvad er forskellen på abstraktion og idealisering i modellering?",
+      "answer": "Abstraktion: man fjerner detaljer der er irrelevante for det spørgsmål modellen skal besvare (fx ignorerer man friktion i en model af planetbevægelse). Idealisering: man erstatter komplekse betingelser med ideale antagelser der ikke helt svarer til virkeligheden (fx perfekt konkurrence i økonomi, friktionsløs flade i fysik). Begge forenkler, men abstraktioner udelader; idealiseringer forvrænger kontrolleret."
+    },
+    {
+      "id": "soerensen-2025-kap6-q2",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap6",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Modellering & Epistemologi",
+      "starred": false,
+      "question": "Hvad er ikoniske, abstrakte og analogimodeller?",
+      "answer": "Ikoniske modeller ligner det de repræsenterer via visuel lighed (fx kort, arkitektoniske skalamodeller, anatomiske figurer). Abstrakte modeller bruger symboler og formler uden lighed til originalen (fx SIR-modellen, økonometriske modeller). Analogimodeller beskriver et systems opførsel via et analogi til et andet system (fx el-kredsløb som vandstrøm) – nyttigt til at overføre forståelse på tværs af domæner."
+    },
+    {
+      "id": "soerensen-2025-kap6-q3",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap6",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Modellering & Epistemologi",
+      "starred": false,
+      "question": "Hvad er aggregerede modeller og beregningsmodeller?",
+      "answer": "Aggregerede modeller samler individuelle elementer til makroniveauer – de modellerer grupper, ikke individer (fx en epidemimodel der beskriver 'andelen af smittede', ikke specifikke personer). Mister individuel variation. Beregningsmodeller er implementeret som algoritmer der kører på computere (fx vejrmodeller, klimamodeller, epidemimodeller). Kan simulere komplekse systemer der er analytisk uløselige."
+    },
+    {
+      "id": "soerensen-2025-kap6-q4",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap6",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Modellering & Epistemologi",
+      "starred": true,
+      "question": "Hvad er SIR-modellen?",
+      "answer": "En klassisk epidemiologisk model med tre tilstande: Susceptible (modtagelige), Infected (smittede), Recovered (immune/fjernede). Beskriver smittespredning via differentialligninger: smitteraten afhænger af kontakten mellem S og I; restituerede individer forlader I-populationen. Bruges til at forudsige epidemiers forløb og vurdere effekten af interventioner. Et eksempel på en aggregeret, abstrakt beregningsmodel."
+    },
+    {
+      "id": "soerensen-2025-kap6-q5",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap6",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Modellering & Epistemologi",
+      "starred": true,
+      "question": "Hvad er fordele og ulemper ved proxies i modeller?",
+      "answer": "En proxy er en målbar variabel der bruges som erstatning for en ikke-direkte målbar størrelse (fx antal arrestationer som proxy for kriminalitet). Fordel: operationaliserer abstrakte begreber. Ulemper: proxy og målvariabel kan divergere; proxyen kan have sin egne bias (arrestationer afspejler politiets adfærd, ikke kun kriminalitet); at optimere på en proxy frem for det egentlige mål fører til Goodharts lov-problemer."
+    },
+    {
+      "id": "soerensen-2025-kap6-q6",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap6",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Modellering & Epistemologi",
+      "starred": true,
+      "question": "Hvad er forskellen på teoridrevne og datadrevne modeller?",
+      "answer": "Teoridrevne modeller bygger på eksisterende faglig teori og kausalforståelse (fx SIR-modellen bygger på biologisk teori om smitte). Datadrevne modeller identificerer mønstre i data statistisk, uden nødvendigvis at afspejle kausale mekanismer (fx ML-modeller). Teoridrevne modeller er bedre til forklaring og generalisering; datadrevne bedre til forudsigelsesnøjagtighed i kendte domæner. Google Flu Trends er et casestudie i begrænsningerne ved rent datadrevne modeller."
+    },
+    {
+      "id": "soerensen-2025-kap7-q1",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap7",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Datadrevne Modeller & Maskinlæring",
+      "starred": true,
+      "question": "Hvad er forskellen på superviseret og ikke-superviseret maskinlæring?",
+      "answer": "Superviseret læring: algoritmen trænes på data med kendte labels/svar (fx billeder mærket 'kat'/'hund'). Opgaver: klassifikation og regression. Ikke-superviseret læring: algoritmen finder selv strukturer i data uden labels (fx clustering af kunder i segmenter, dimensionsreduktion). En tredje kategori er reinforcement learning: agenten lærer via belønningssignaler fra sine handlinger."
+    },
+    {
+      "id": "soerensen-2025-kap7-q2",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap7",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Datadrevne Modeller & Maskinlæring",
+      "starred": true,
+      "question": "Hvad er falsk positiv og falsk negativ, og hvad er afvejningen?",
+      "answer": "Falsk positiv (Type I-fejl): modellen forudsiger 'ja/positiv' når det korrekte svar er 'nej/negativ' (fx klassificerer en uskyldig som kriminel). Falsk negativ (Type II-fejl): modellen forudsiger 'nej' når korrekt er 'ja' (fx overser en kriminel). Afvejningen: at sænke tærsklen for positiv forudsigelse reducerer FN men øger FP – og omvendt. Hvad der er værst afhænger af konteksten (kræftscreening vs. kriminalprognose)."
+    },
+    {
+      "id": "soerensen-2025-kap7-q3",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap7",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Datadrevne Modeller & Maskinlæring",
+      "starred": true,
+      "question": "Hvad er Chris Andersons datadrevne positivisme, og hvad er kritikken?",
+      "answer": "Anderson ('The End of Theory', 2008): big data og statistiske algoritmer gør videnskabelige teorier og modeller overflødige – korrelation er nok, vi behøver ikke forstå årsager. Kritikken: (1) Google Flu Trends (Lazer et al. 2014) viste empirisk at datadrevet tilgang uden teori fejler, (2) Korrelation er ikke kausalitet – forudsigelse er ikke forklaring, (3) Bias i træningsdata reproduceres, (4) Det er en ny form for positivisme der overser magtrelationer og kontekst."
+    },
+    {
+      "id": "soerensen-2025-kap7-q4",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap7",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Datadrevne Modeller & Maskinlæring",
+      "starred": true,
+      "question": "Hvad er forskellen på korrelation og kausalitet, og hvorfor er det vigtigt?",
+      "answer": "Korrelation: statistisk sammenhæng – to variable varierer systematisk sammen. Kausalitet: den ene forårsager den anden. Korrelation er ikke kausalitet – klassisk eksempel: is-salg og drukneulykker korrelerer (begge stiger om sommeren) men is forårsager ikke druknedød (konfoundervariabel: temperatur). I ML og big data er dette centralt: modeller der kun optimerer korrelation kan finde spuriøse mønstre og fejle ved intervention."
+    },
+    {
+      "id": "soerensen-2025-kap7-q5",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap7",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Datadrevne Modeller & Maskinlæring",
+      "starred": true,
+      "question": "Hvad er black box-problematikken i AI?",
+      "answer": "Et black box-system har input og output der er observerbare, men den interne beregningsproces er uigennemsigtig. Dybe neurale netværk er typisk black boxes. Problemerne: (1) umuligt at forklare konkrete beslutninger til berørte parter, (2) svært at opdage og rette bias, (3) svært at placere ansvar ved fejl, (4) juridisk problematisk (GDPR-ret til forklaring). Modsat er f.eks. logistisk regression fortolkelig."
+    },
+    {
+      "id": "soerensen-2025-kap7-q6",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap7",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Datadrevne Modeller & Maskinlæring",
+      "starred": true,
+      "question": "Hvad er Explainable AI (XAI), og hvad er Miller et al.'s kritik af feltet?",
+      "answer": "XAI er bestræbelsen på at gøre AI-systemers beslutninger forståelige for mennesker. Metoder inkluderer LIME, SHAP og saliency maps. Miller et al. (2017): feltet lider af 'inmates running the asylum' – det bygger forklaringer til sig selv (AI-forskere) frem for til faktiske brugere. XAI bør basere sig på forklaringspsykologi og menneskers faktiske forklaringsbehov, ikke blot teknisk transparens."
+    },
+    {
+      "id": "soerensen-2025-kap8-q1",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap8",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologier & Modeller i Samfundet",
+      "starred": true,
+      "question": "Hvad er intentionalitet, og hvorfor er det centralt i AI-debatten?",
+      "answer": "Intentionalitet er et filosofisk begreb for at noget er 'rettet mod' eller 'handler om' noget (Brentano, Husserl). Menneskelige mentale tilstande er intentionelle – tanker er om noget. Searle: computerprogrammer mangler intentionalitet; de manipulerer symboler syntaktisk uden at forstå hvad symbolerne refererer til. Dette er kernen i hans argument mod stærk AI og en central markering af forskellen på menneskelig og kunstig intelligens."
+    },
+    {
+      "id": "soerensen-2025-kap8-q2",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap8",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologier & Modeller i Samfundet",
+      "starred": false,
+      "question": "Hvad er social kontekstualitet i forbindelse med teknologier og modeller?",
+      "answer": "Teknologier og modeller virker forskelligt afhængigt af den sociale kontekst de bruges i. En algoritme der fungerer godt i én setting kan fejle eller skade i en anden. Modeller er ikke kontekstneutrale – de bærer antagelser om hvem brugerne er, hvilke data der er tilgængelige, og hvilke normer der gælder. At ignorere kontekst er en central fejlkilde i deployment af AI-systemer."
+    },
+    {
+      "id": "soerensen-2025-kap8-q3",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap8",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologier & Modeller i Samfundet",
+      "starred": true,
+      "question": "Hvad er Dual Use Research of Concern (DURC)?",
+      "answer": "Forskning der med rimelig forventning kan generere viden, produkter eller teknologier der direkte kan misbruges til at udgøre en trussel mod folkesundhed, sikkerhed, bioterrorisme eller anden skade. Fx gain-of-function forskning på farlige vira. DURC kræver særlig etisk vurdering, oversight og kontrol med publicering. Adskiller sig fra generel dual-use ved at den potentielle skade er direkt og alvorlig."
+    },
+    {
+      "id": "soerensen-2025-kap8-q4",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap8",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologier & Modeller i Samfundet",
+      "starred": true,
+      "question": "Hvad er performativitet i forbindelse med modeller og algoritmer?",
+      "answer": "Fra STS (MacKenzie): modeller og algoritmer er ikke passive beskrivelser af virkelighed – de former den virkelighed de beskriver. Et eksempel: en kreditvurderingsmodel bestemmer hvem der kan låne penge og påvirker dermed social mobilitet og samfundsstruktur. MacKenzies metafor: økonometriske modeller er 'an engine, not a camera'. Performativitet betyder at modellen aktivt skaber sin genstand frem for blot at afbilde den."
+    },
+    {
+      "id": "soerensen-2025-kap8-q5",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap8",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologier & Modeller i Samfundet",
+      "starred": true,
+      "question": "Hvad er 'gaming af modeller'?",
+      "answer": "Når aktører tilpasser deres adfærd til en models forudsigelser eller incitamentsstrukturer på en måde der undergraver modellens validitet. Eksempel: hvis skoler bedømmes på elevernes testscorer, bruger de ressourcer på at øve testtagen frem for læring – scorerne stiger men faktisk læring ikke. Relateret til Goodharts lov. Gaming opstår typisk når modellen bruges til høj-stakes beslutninger der påvirker aktørernes interesser."
+    },
+    {
+      "id": "soerensen-2025-kap8-q6",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap8",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologier & Modeller i Samfundet",
+      "starred": true,
+      "question": "Hvad er skellet mellem autonomi, kentaurmodel og automatisering i AI-systemer?",
+      "answer": "Tre niveauer for menneskelig kontrol: (1) Fuld autonomi – AI træffer beslutninger og handler uden menneskelig involvering, (2) Kentaurmodel – hybrid samarbejde mellem menneske og AI, begge bidrager til beslutningen (inspireret af skakspilleren Kasparov der slog rene AI'er med en kentaurstrategi), (3) Automatisering med menneskelig kontrol – AI udfører, men mennesket godkender eller superviserer. Debatten er om hvilket niveau er passende i hvad kontekst."
+    },
+    {
+      "id": "soerensen-2025-kap8-q7",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap8",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Teknologier & Modeller i Samfundet",
+      "starred": true,
+      "question": "Hvad er Goodharts lov?",
+      "answer": "Formuleret af økonomen Charles Goodhart (1975), populariseret af Marilyn Strathern: 'Når et mål bliver et middel, ophører det med at være et godt mål.' Dvs. når en proxy-metrik bruges til styring og kontrol, mister den sin validitet fordi aktører tilpasser sig metrikkens krav frem for det underliggende formål. Eksempler: nagelproduktion målt i antal (→ mini-søm), hospitalsdødsfald som kvalitetsmål (→ afviser svært syge). Fundamental problemstilling ved algoritmisk governance."
+    },
+    {
+      "id": "soerensen-2025-kap9-q1",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": true,
+      "question": "Hvad er Good Old-Fashioned AI (GOFAI)?",
+      "answer": "Symbolbaseret AI (1950'erne–80'erne): viden repræsenteres som eksplicitte symboler og logiske regler (if-then). Ekspertsystemer er det klassiske eksempel. GOFAI bygger på den fysiske symbolsystemhypotese (Newell & Simon). Svagheder: rammeproblemet, manglende evne til at generalisere fra eksempler, og vanskelighed ved at håndtere perceptuelle og motoriske opgaver (som var trivielle for mennesker)."
+    },
+    {
+      "id": "soerensen-2025-kap9-q2",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": true,
+      "question": "Hvad er den fysiske symbolsystemhypotese (Newell & Simon)?",
+      "answer": "Newell & Simon (1976): et fysisk symbolsystem har de nødvendige og tilstrækkelige betingelser for generel intelligent handling. Dvs. intelligens er manipulation af symboler ifølge regler – og computere gør præcis dette. Hypotesen er fundamentet for GOFAI. Searle kritiserede den med det kinesiske værelse: symbolmanipulation er syntaktisk korrekt men semantisk tom – systemet forstår ikke hvad symbolerne betyder."
+    },
+    {
+      "id": "soerensen-2025-kap9-q3",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": true,
+      "question": "Hvad er rammeproblemet i AI?",
+      "answer": "Problemet med at specificere hvad der IKKE ændrer sig, når en handling udføres. En robot der bærer en bombe ud af et rum ved ikke automatisk at rummet stadig er der, at lyset stadig er tændt, eller at andre ting er uændrede. GOFAI-systemer kræver eksplicit repræsentation af alt dette. Mennesker håndterer det intuitivt via common sense. Rammeproblemet illustrerer svaghederne ved ren symbolbaseret AI."
+    },
+    {
+      "id": "soerensen-2025-kap9-q4",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": true,
+      "question": "Hvad er konnektivisme i AI-sammenhæng?",
+      "answer": "AI-tilgang baseret på kunstige neurale netværk, inspireret af biologiske hjerner. Netværket består af lag af forbundne noder (neuroner) med justerbare vægte. Læring sker via backpropagation: fejl propageres baglæns og vægte justeres. Grundlaget for moderne deep learning. Modsat GOFAI: ingen eksplicitte regler – adfærd emergerer fra vægte. Svaghed: black box, kræver store datamængder, manglende generaliserbarhed."
+    },
+    {
+      "id": "soerensen-2025-kap9-q5",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": false,
+      "question": "Hvad er agentbaserede AI-systemer?",
+      "answer": "AI-systemer designet som autonome agenter der: (1) opfatter deres omgivelser via sensorer, (2) behandler information og planlægger, (3) handler via aktuatorer for at maksimere et mål. Agenter kan være reaktive (simple regler: stimulus → respons) eller deliberative (planlægger forud med intern model af verden). Flervagt-systemer (multi-agent systems) har emergente sociale adfærdsmønstre."
+    },
+    {
+      "id": "soerensen-2025-kap9-q6",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": true,
+      "question": "Hvad er Rodney Brooks' fysiske grounding-hypotese?",
+      "answer": "Brooks (1990, 'Intelligence Without Representation'): intelligens opstår ikke fra symbolmanipulation men fra direkte, kropslig (embodied) interaktion med den fysiske verden. Intelligente adfærd er emergent fra simple reaktive systemer der er forankret i den fysiske virkelighed – ikke fra abstrakt symbolbehandling. Modsvar til GOFAI og den fysiske symbolsystemhypotese: 'verdenen er sin egen bedste model.'"
+    },
+    {
+      "id": "soerensen-2025-kap9-q7",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": true,
+      "question": "Hvad er Turingtesten, og hvad er kritikken af den?",
+      "answer": "Alan Turing (1950, 'Computing Machinery and Intelligence'): et system er intelligent hvis en menneskelig bedømmer ikke kan skelne dets skriftlige svar fra en menneskelig deltagers i en tekstbaseret samtale (imitationsspillet). Kritik: (1) Tester imitation, ikke intelligens – et system kan bestå uden at forstå noget, (2) Searle: det kinesiske værelse, (3) Testen er kulturelt og sprogligt biased, (4) Sociale evner ≠ generel intelligens."
+    },
+    {
+      "id": "soerensen-2025-kap9-q8",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": true,
+      "question": "Hvad er Searles tankeeksperiment om det kinesiske værelse?",
+      "answer": "Searle (1980): forestil dig at du sidder i et rum, modtager kinesiske symboler, slår op i en regelsamling og sender kinesiske symboler ud som svar. Udefra ser det ud til at systemet forstår kinesisk – men du forstår ikke et ord. Pointe: computere manipulerer symboler syntaktisk (efter regler) men har ingen semantisk forståelse (viden om hvad symbolerne refererer til). Bevidsthed kræver mere end symbolmanipulation. Argument mod stærk AI."
+    },
+    {
+      "id": "soerensen-2025-kap9-q9",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": false,
+      "question": "Hvad er AGI (Artificial General Intelligence)?",
+      "answer": "Hypotetisk AI med menneskelig-niveau kognitiv fleksibilitet på tværs af domæner – i modsætning til nutidig 'narrow AI' der kun excellerer i ét specifikt domæne (fx skak, billedgenkendelse). AGI ville kunne lære nye opgaver, overføre viden og generelt ræsonnere som mennesker. Hvornår og om AGI kan opnås er et centralt – og kontroversielt – spørgsmål. Mange eksperter mener det er årtier væk; andre at det er uopnåeligt."
+    },
+    {
+      "id": "soerensen-2025-kap9-q10",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": false,
+      "question": "Hvad er den teknologiske singularitet?",
+      "answer": "Et hypotetisk fremtidigt tidspunkt (Vinge, Kurzweil) hvor AI overskrider menneskelig intelligens og teknologiudviklingen accelererer uholdbart hurtigt – til et punkt der er umuligt at forudsige for mennesker. Kurzweil forudsiger 2045. Kritiseret som spekulativ teknologireligion: baserer sig på eksponentiel fremskrivning der ignorerer fundamentale begrænsninger, og forestillingen om at intelligens er lineært skalerbar."
+    },
+    {
+      "id": "soerensen-2025-kap9-q11",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": true,
+      "question": "Hvad er TESCREAL-pakken?",
+      "answer": "Akronym for en sammenhængende klynge af ideologier der dominerer dele af tech-sektoren og Silicon Valley: Transhumanism, Extropianism, Singularitarianism, Cosmism, Rationalism, Effective Altruism, Longtermism. Bruges kritisk (bl.a. af Timnit Gebru) om en ideologisk pakke der prioriterer hypotetiske fremtidige risici over nutidens reelle skader fra AI, og der legitimerer ekstrem magt- og kapitalkoncentration hos tech-eliten."
+    },
+    {
+      "id": "soerensen-2025-kap9-q12",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": true,
+      "question": "Hvad er antropomorfi i AI-kontekst, og hvorfor er det problematisk?",
+      "answer": "Antropomorfi er at tilskrive menneskelige egenskaber – følelser, intentioner, bevidsthed, forståelse – til ikke-menneskelige systemer. I AI-kontekst: at sige at en model 'forstår', 'hallucinerer', 'vil' eller 'tror'. Problematisk fordi det: (1) skaber misforståelser om hvad systemerne faktisk gør teknisk, (2) kan føre til uberettiget tillid eller frygt, (3) manipulerer brugeres emotionelle respons, (4) er en kategoriblanding (syntaktisk system ≠ semantisk aktør)."
+    },
+    {
+      "id": "soerensen-2025-kap9-q13",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": true,
+      "question": "Hvad er skellet mellem svag AI og stærk AI?",
+      "answer": "Svag AI (narrow AI): systemer der simulerer intelligent adfærd i afgrænsede domæner uden egentlig bevidsthed eller forståelse (ChatGPT, AlphaGo). Stærk AI: systemer med egentlig mental forståelse, bevidsthed og intentionalitet – 'genuint tænkende maskiner' (Searles definition). Searles kinesiske værelse-argument: selv en perfekt imitator er kun svag AI. Al nutidig AI er svag AI uanset imponerende præstationer."
+    },
+    {
+      "id": "soerensen-2025-kap9-q14",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap9",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "AI-filosofi & Kognition",
+      "starred": false,
+      "question": "Hvad er transhumanisme?",
+      "answer": "En intellektuel og kulturel bevægelse der fremmer brugen af teknologi til at overskride menneskelige biologiske begrænsninger: forlænge livet dramatisk, forbedre kognition via brain-computer interfaces, eller uploade bevidsthed til digitale medier. Transhumanisme indgår i TESCREAL-pakken. Kritiseres for at være elitistisk (kun rigt tilgængeligt), for at ignorere sociale konsekvenser, og for at basere sig på urealistiske teknologiske antagelser."
+    },
+    {
+      "id": "soerensen-2025-kap10-q1",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": false,
+      "question": "Hvad er forskellen på deskriptiv og normativ etik?",
+      "answer": "Deskriptiv etik: empirisk studie af hvad folk faktisk mener er rigtigt og forkert – en beskrivende disciplin (antropologi, sociologi, psykologi). Normativ etik: filosofisk disciplin der forsøger at bestemme hvad der faktisk er moralsk rigtigt og forkert – ikke hvad folk tror, men hvad der bør være. Inkluderer nytteetik, pligtetik og dydsetik. Adskillelsen svarer til skellet mellem deskriptive og normative udsagn generelt."
+    },
+    {
+      "id": "soerensen-2025-kap10-q2",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": false,
+      "question": "Hvad er etisk relativisme?",
+      "answer": "Tesen at moralske normer er relative til kultur, samfund eller individ – der er ingen objektive universelle moralske sandheder. 'Rigtigt' og 'forkert' er kulturelt bestemt. Kritik: (1) Logisk fører det til at man ikke kan kritisere andre kulturer (fx nazisme eller slaveri), (2) Intern inkonsistens – relativisme er selv et universelt princip, (3) Forvirrer deskriptiv moralsk diversitet (folk er uenige) med normativ relativisme (der er ingen sand svar)."
+    },
+    {
+      "id": "soerensen-2025-kap10-q3",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": true,
+      "question": "Hvad er nytteetik (utilitarisme), og hvad er dens centrale problem?",
+      "answer": "Nytteetik (Bentham, Mill): handlinger er moralsk rigtige i det omfang de maksimerer den samlede lykke/nytte for alle berørte. 'Det størst mulige gode for det størst mulige antal.' Centrale problemer: (1) Kan retfærdiggøre overtrædelse af individuelle rettigheder hvis det øger samlet nytte (torturere én for at redde mange), (2) Måleproblemet: hvordan sammenligner man lykke på tværs af individer?, (3) Ignorerer retfærdighed i fordelingen af goder."
+    },
+    {
+      "id": "soerensen-2025-kap10-q4",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": true,
+      "question": "Hvad er pligtetik (deontologi)?",
+      "answer": "Moralsk rigtighed bestemmes af handlingens natur og principper, ikke dens konsekvenser. Kant: visse handlinger er forbudte uanset konsekvenser (fx løgn, instrumentalisering af personer). Pligter er absolutte og universelle. Styrke: beskytter individuelle rettigheder mod utilitaristisk ofring. Svaghed: kan føre til absurde resultater hvis pligter kolliderer (fx ikke måtte lyve for at redde et liv)."
+    },
+    {
+      "id": "soerensen-2025-kap10-q5",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": true,
+      "question": "Hvad er Kants kategoriske imperativ?",
+      "answer": "Kants grundprincip for pligtetik i to formuleringer: (1) Universalitetsformlen: 'Handle kun efter den maksime, ved hvilken du tillige kan ville, at den skal blive en almen lov.' Dvs. spørg: kan min handlingsregel gælde for alle? (2) Humanitetsformlen: 'Handle så du altid behandler menneskeheden, i din egen person såvel som i enhver anden, altid tillige som mål og aldrig blot som middel.' Centralt i AI-etik: brugere må ikke blot være midler til profit."
+    },
+    {
+      "id": "soerensen-2025-kap10-q6",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": false,
+      "question": "Hvad er Thomas Nagels etiske syntese?",
+      "answer": "Nagel forsøger at forene det subjektive (første-persons) og det objektive (tredje-persons) perspektiv i etikken. Begge er legitime og uerstattelige – vi kan hverken reducere moral til rent subjektive præferencer eller til en fuldstændig upersonlig beregning. Moral er pluralistisk og inkluderer uforenelige værdier (autonomi, nytte, rettigheder) der ikke kan rangordnes via ét overordnet princip."
+    },
+    {
+      "id": "soerensen-2025-kap10-q7",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": false,
+      "question": "Hvad er autonome værdier i etisk sammenhæng?",
+      "answer": "Værdier der er vigtige i sig selv – intrinsiske værdier – ikke blot som middel til noget andet. Fx er respekt for en persons autonomi en autonom værdi: det er ikke kun nyttigt at respektere autonomi, det er rigtigt i sig selv. I tech-etik og AI: brugerens autonomi til at træffe informerede valg skal respekteres uanset om det maksimerer nytten eller engagement. Modpolen er instrumentelle værdier (nyttigt men ikke i sig selv godt)."
+    },
+    {
+      "id": "soerensen-2025-kap10-q8",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": true,
+      "question": "Hvad er Aaron Swartz' Guerilla Open Access Manifesto, og hvad er historien bag?",
+      "answer": "Swartz (2008): viden tilhører menneskeheden – videnskabelige artikler finansieret af offentligheden bør ikke låses bag private betalingsvægge. Opfordrer til at downloade og dele artikler ulovligt som civil ulydighed. Swartz downloadede millioner af JSTOR-artikler fra MIT (2011), blev tiltalt for computer fraud med mulig fængselsdom på 35 år, og tog sit eget liv i 2013. Sagen er et centralt eksempel i debatter om åben vidensadgang og uforholdsmæssig retsforfølgning."
+    },
+    {
+      "id": "soerensen-2025-kap10-q9",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": true,
+      "question": "Hvad er Mittelstadt & Floridis fem dominerende temaer i big data-etik?",
+      "answer": "Mittelstadt & Floridi identificerer fem etiske problemkomplekser i big data: (1) Informeret samtykke og privatlivets fred, (2) Datakvalitet og algoritme-bias, (3) Gruppers rettigheder vs. individers (aggregerede data afslører gruppemedlemskab), (4) Diskriminerende brug af data (differentieret prissætning, profilering), (5) Moralsk og juridisk ansvar for algoritmiske beslutninger. Rammen er et standardværktøj til etisk analyse af datadrevne systemer."
+    },
+    {
+      "id": "soerensen-2025-kap10-q10",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": true,
+      "question": "Hvad er spændingen mellem individuel retfærdighed og grupperetfærdighed?",
+      "answer": "Individuel retfærdighed: hvert individ behandles fair uanset gruppemedlemskab (fx brug ikke race som variabel). Grupperetfærdighed: outcomes skal være retfærdige på tværs af grupper (fx ens fejlrater for sorte og hvide tiltalte). Friedler et al. (2021) viser matematisk at disse definitioner er uforenelige under realistiske betingelser – man kan ikke maksimere begge på én gang. Debatten om COMPAS er et konkret eksempel."
+    },
+    {
+      "id": "soerensen-2025-kap10-q11",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": false,
+      "question": "Hvad er forsigtighedsprincippet?",
+      "answer": "I miljø- og risikopolitik: ved videnskabelig usikkerhed og potentielt alvorlig, irreversibel skade bør forsigtighedsforanstaltninger træffes uden at vente på fuld videnskabelig sikkerhed. Rio-erklæringen (1992): 'Hvor der er trussel om alvorlig eller uoprettelig skade, skal mangel på fuld videnskabelig sikkerhed ikke bruges som begrundelse for at udsætte beskyttende foranstaltninger.' I tech-etik: ny teknologi bør vurderes kritisk før udbredelse, ikke efter."
+    },
+    {
+      "id": "soerensen-2025-kap10-q12",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": true,
+      "question": "Hvad er den naturalistiske fejlslutning?",
+      "answer": "G.E. Moore (1903): fejlen at slutte fra deskriptive fakta ('er') til normative konklusioner ('bør'). Hume kaldte det is-ought problemet. Eksempel: 'Det er naturligt, altså er det godt' – men naturlighed er ikke det samme som godhed. I tech-etik er det udbredt: 'Teknologien kan gøre X, altså bør vi gøre X' eller 'Algoritmen forudsiger Y, altså bør vi handle efter Y.' At noget er teknisk muligt eller statistisk optimalt medfører ikke at det er etisk forsvarligt."
+    },
+    {
+      "id": "soerensen-2025-kap10-q13",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap10",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Grundlæggende Etik",
+      "starred": false,
+      "question": "Hvad er Machine Learning som begreb?",
+      "answer": "En delmængde af AI: systemer der lærer mønstre fra data frem for at følge eksplicitte, håndkodede regler. Tre hovedkategorier: (1) Superviseret læring (data med labels), (2) Ikke-superviseret læring (data uden labels), (3) Reinforcement learning (læring via belønningssignaler). Grundlaget for moderne AI-systemer som sprogmodeller, billedgenkendelse og anbefalingssystemer. ML-modeller er typisk black boxes."
+    },
+    {
+      "id": "soerensen-2025-kap11-q1",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap11",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Professionelt Ansvar",
+      "starred": true,
+      "question": "Hvad er Thomas Gieryns begreb om 'grænsearbejde' (boundary work)?",
+      "answer": "Gieryn (1983): videnskabsfolk bruger aktivt retoriske og institutionelle strategier til at trække grænser mellem 'rigtig videnskab' og andre videnspraksisser (pseudovidenskab, religion, teknologi, lægmandsviden). Disse grænser er socialt konstruerede og kontesterede – ikke naturlige eller objektive. Grænsearbejde tjener typisk professionelle interesser: autonomi, finansiering, autoritet. Relevant for datalogi: hvad tæller som 'rigtig' datalogisk viden?"
+    },
+    {
+      "id": "soerensen-2025-kap11-q2",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap11",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Professionelt Ansvar",
+      "starred": false,
+      "question": "Hvad indeholder ACMs Code of Ethics?",
+      "answer": "Association for Computing Machinery's etiske retningslinjer for professionelle datalogier. Centrale principper: (1) Bidrage til samfundets og menneskehedens velvære, (2) Undgå at gøre skade, (3) Handle ærligt og troværdigt, (4) Respektere privatliv, (5) Respektere intellektuel ejendom, (6) Respektere autorisering og adgangskontrol, (7) Forbedre løbende sin professionelle kompetence. Professionel etik institutionaliseret som fagligt sæt normer – svarende til CUDOS for videnskab."
+    },
+    {
+      "id": "soerensen-2025-kap11-q3",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap11",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Professionelt Ansvar",
+      "starred": true,
+      "question": "Hvad er Peter Dennings tre lag af kriterier for god software?",
+      "answer": "Denning skelner mellem tre lag som software skal leve op til: (1) Tekniske kriterier – korrekthed, effektivitet, pålidelighed, vedligeholdbarhed, (2) Brugbarhedskriterier – brugervenlighed, tilgængelighed, tillid, (3) Sociale og etiske kriterier – sikkerhed, privatliv, retfærdighed, ansvarlighed, miljøpåvirkning. God software kræver mere end teknisk korrekthed – det er et socioteknisk system med etiske dimensioner."
+    },
+    {
+      "id": "soerensen-2025-kap11-q4",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap11",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Professionelt Ansvar",
+      "starred": false,
+      "question": "Hvad er Center for Humane Technology's tre regler for teknologiudvikling?",
+      "answer": "Center for Humane Technology (Tristan Harris m.fl.) opstiller tre principper for ansvarlig tech-design: (1) Teknologi bør assistere og ikke manipulere menneskelig handleevne og valg, (2) Teknologi bør styrke menneskelig opmærksomhed og koncentration frem for at fragmentere og stjæle den (engagement-optimering), (3) Teknologi bør fremme menneskelig velvære og trivsel frem for blot at maksimere tid brugt på platformen."
+    },
+    {
+      "id": "soerensen-2025-kap11-q5",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap11",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Professionelt Ansvar",
+      "starred": true,
+      "question": "Hvad definerer den danske lov om videnskabelig uredelighed (2017)?",
+      "answer": "Loven definerer videnskabelig uredelighed som: Fabrication (opfinding af data), Falsification (forfalskning af data) og Plagiarism (plagiering) – FFP-triaden. Den oprettede Nævnet for Videnskabelig Uredelighed til at behandle sager. Loven gælder for forskning finansieret af offentlige midler. Spørgsmål om hvad der tæller som uredelighed vs. tvivlsomme forskningspraksisser (QRP) er fortsat kontesterede."
+    },
+    {
+      "id": "soerensen-2025-kap11-q6",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap11",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Professionelt Ansvar",
+      "starred": true,
+      "question": "Hvad er Stephen Hilgartners 4 strategier for at håndtere videnskabelig uredelighed?",
+      "answer": "Hilgartner (1990) identificerer fire institutionelle reaktionsstrategier: (1) Individualisering – skylden placeres på en 'bad apple', systemet er sundt, (2) Institutionalisering – formelle procedurer og nævn etableres, (3) Teknifisering – tekniske løsninger som peer review, preregistrering og datadeling, (4) Moralisering – etisk opdragelse og professionelle kodekser. Hilgartners kritik: alle fire strategier undgår at stille grundlæggende spørgsmål ved forskningens strukturelle betingelser (konkurrencepres, publiceringsincitamenter)."
+    },
+    {
+      "id": "soerensen-2025-kap11-q7",
+      "source": "soerensen-2025-algoritmer-og-ansvar-kap11",
+      "author": "Sørensen & Johansen (2025)",
+      "topic": "Professionelt Ansvar",
+      "starred": true,
+      "question": "Hvad er systemisk etik i tech-sammenhæng?",
+      "answer": "Etik der fokuserer på systemer og strukturer frem for individuelle handlinger og aktørers intentioner. I stedet for at spørge 'handlede denne ingeniør forkert?' spørger systemisk etik 'hvilke systemiske faktorer, incitamentsstrukturer og organisatoriske betingelser skabte dette problem?' Relateret til Levesons STAMP-model og til kritikken af at fokus på individuelle 'bad apples' afledder opmærksomheden fra strukturelle årsager til teknologisk fejl og skade."
+    }
+  ]
+};
+</script>
+<script>
+(function () {
+  "use strict";
+
+  const DATA = window.QUIZ_DATA;
+  if (!DATA || !DATA.cards) {
+    document.body.innerHTML = '<div style="padding:40px;max-width:600px;margin:auto;font-family:sans-serif;color:#e8e9ed;background:#14151a">' +
+      '<h2>Kunne ikke indlæse spørgsmål</h2><p style="color:#9aa0ad">Filen <code>questions.js</code> blev ikke fundet. ' +
+      'Kør <code>python3 extract_cards.py</code> i samme mappe som denne fil, og genindlæs siden.</p></div>';
+    return;
+  }
+
+  const CARDS = DATA.cards;
+  const PROGRESS_KEY = "vdat_quiz_progress_v1";
+  const MASTERED_BOX = 3; // box >= this = "mestret" på tværs af sessioner
+
+  // ---- Persistent progress (localStorage) ----
+  let progress = {};
+  try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch (e) { progress = {}; }
+  function box(id) { return (progress[id] && progress[id].box) || 0; }
+  function saveProgress() {
+    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) {}
+  }
+  function recordResult(card, correct) {
+    const p = progress[card.id] || { box: 0, seen: 0, correct: 0 };
+    p.seen++;
+    if (correct) { p.correct++; p.box = Math.min(5, p.box + 1); }
+    else { p.box = 0; }
+    progress[card.id] = p;
+    saveProgress();
+  }
+
+  // ---- DOM ----
+  const $ = (id) => document.getElementById(id);
+  const screens = { start: $("start"), quiz: $("quiz"), done: $("done") };
+  function show(name) {
+    Object.keys(screens).forEach((k) => screens[k].classList.toggle("hidden", k !== name));
+  }
+
+  // ---- Build mode chips (Alle, ★ Vigtige, topics) ----
+  let selectedMode = "all";
+  let selectedLimit = 50;
+
+  function buildTopics() {
+    const topics = {};
+    CARDS.forEach((c) => { topics[c.topic] = (topics[c.topic] || 0) + 1; });
+    return topics;
+  }
+
+  function poolFor(mode) {
+    if (mode === "all") return CARDS.slice();
+    if (mode === "starred") return CARDS.filter((c) => c.starred);
+    return CARDS.filter((c) => c.topic === mode);
+  }
+
+  function renderModeChips() {
+    const wrap = $("mode-chips");
+    const starredCount = CARDS.filter((c) => c.starred).length;
+    const topics = buildTopics();
+
+    const items = [
+      { mode: "all", label: "Alle", count: CARDS.length, star: false },
+      { mode: "starred", label: "Vigtige", count: starredCount, star: true },
+    ];
+    Object.keys(topics).sort((a, b) => topics[b] - topics[a]).forEach((t) => {
+      items.push({ mode: t, label: shortTopic(t), count: topics[t], star: false });
+    });
+
+    wrap.innerHTML = "";
+    items.forEach((it) => {
+      const b = document.createElement("button");
+      b.className = "chip" + (it.mode === selectedMode ? " on" : "");
+      b.innerHTML = (it.star ? '<span class="star">★</span> ' : "") + it.label +
+        ' <span class="count">' + it.count + "</span>";
+      b.onclick = () => {
+        selectedMode = it.mode;
+        wrap.querySelectorAll(".chip").forEach((c) => c.classList.remove("on"));
+        b.classList.add("on");
+      };
+      wrap.appendChild(b);
+    });
+  }
+
+  function shortTopic(t) {
+    // Trim long topic names for chips
+    return t.replace(" & ", " & ").replace("Algorithmic Decision-Making", "Beslutninger")
+            .replace(" som fagfelt", "").replace("Videnskabsmetode", "Metode")
+            .replace("Videnskabsintegritet & Universitetspolitik", "Integritet")
+            .replace("Software-katastrofer & IT-sikkerhed", "IT-sikkerhed")
+            .replace("Kvanteteknologi & KU", "Kvante")
+            .replace("Teknologi & Samfund", "Samfund");
+  }
+
+  // ---- Mastery line ----
+  function updateMasteryLine() {
+    const mastered = CARDS.filter((c) => box(c.id) >= MASTERED_BOX).length;
+    const seen = CARDS.filter((c) => progress[c.id] && progress[c.id].seen > 0).length;
+    $("total-pill").textContent = CARDS.length + " kort";
+    if (seen === 0) {
+      $("mastery-line").innerHTML = "Aktiv genkaldelse med spaced repetition. <b>" + CARDS.length + "</b> spørgsmål fra " + countSources() + " artikler.";
+    } else {
+      $("mastery-line").innerHTML = "Mestret <b>" + mastered + " / " + CARDS.length + "</b> kort · set " + seen + ".";
+    }
+  }
+  function countSources() {
+    const s = {}; CARDS.forEach((c) => s[c.source] = 1); return Object.keys(s).length;
+  }
+
+  // ---- Session state ----
+  let queue = [];        // cards still to clear this session
+  let poolSize = 0;      // unique cards in this session
+  let cleared = new Set();
+  let sCorrect = 0, sWrong = 0;
+  let revealed = false;
+
+  function startSession() {
+    let pool = poolFor(selectedMode);
+    const weakFirst = $("opt-weak").checked;
+    const shuffle = $("opt-shuffle").checked;
+
+    if (shuffle) pool = shuffled(pool);
+    if (weakFirst) pool.sort((a, b) => box(a.id) - box(b.id)); // stable-ish: weak (low box) first
+    if (selectedLimit > 0) pool = pool.slice(0, selectedLimit);
+
+    queue = pool.slice();
+    poolSize = pool.length;
+    cleared = new Set();
+    sCorrect = 0; sWrong = 0;
+
+    if (poolSize === 0) return;
+    show("quiz");
+    renderCard();
+  }
+
+  function shuffled(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function renderCard() {
+    revealed = false;
+    const card = queue[0];
+
+    const meta = $("card-meta");
+    meta.innerHTML = "";
+    const author = document.createElement("span");
+    author.className = "badge author";
+    author.textContent = card.author;
+    meta.appendChild(author);
+    if (card.starred) {
+      const st = document.createElement("span");
+      st.className = "badge star";
+      st.textContent = "★ Vigtig";
+      meta.appendChild(st);
+    }
+
+    $("q-text").textContent = card.question;
+    $("answer-block").innerHTML =
+      '<button class="reveal-btn" id="reveal-btn">Vis svar <span class="key">(↑)</span></button>';
+    $("reveal-btn").onclick = doReveal;
+
+    updateProgressUI();
+  }
+
+  function doReveal() {
+    if (revealed) return;
+    revealed = true;
+    const card = queue[0];
+    $("answer-block").innerHTML =
+      '<div class="answer"><div class="a-label">Svar</div><div class="a-text"></div></div>' +
+      '<div class="actions">' +
+        '<button class="act no" id="btn-no">Kunne det ikke<span class="key">← / F</span></button>' +
+        '<button class="act ok" id="btn-ok">Kunne det<span class="key">→ / J</span></button>' +
+      '</div>';
+    $("answer-block").querySelector(".a-text").textContent = card.answer;
+    $("btn-no").onclick = () => grade(false);
+    $("btn-ok").onclick = () => grade(true);
+  }
+
+  function grade(correct) {
+    if (!revealed) return;
+    const card = queue.shift();
+    recordResult(card, correct);
+
+    if (correct) {
+      sCorrect++;
+      cleared.add(card.id);
+      // card removed from queue → mestret for denne session
+    } else {
+      sWrong++;
+      // reinsert ~4 pladser frem, så det kommer igen
+      const at = Math.min(4, queue.length);
+      queue.splice(at, 0, card);
+    }
+
+    if (queue.length === 0) finishSession();
+    else renderCard();
+  }
+
+  function updateProgressUI() {
+    const pct = poolSize ? Math.round((cleared.size / poolSize) * 100) : 0;
+    $("prog-fill").style.width = pct + "%";
+    $("prog-text").textContent = cleared.size + " / " + poolSize + " mestret";
+    $("ok-count").textContent = "✓ " + sCorrect;
+    $("no-count").textContent = "✗ " + sWrong;
+  }
+
+  function finishSession() {
+    const total = sCorrect + sWrong;
+    const acc = total ? Math.round((sCorrect / total) * 100) : 0;
+    $("d-correct").textContent = sCorrect;
+    $("d-wrong").textContent = sWrong;
+    $("d-acc").textContent = acc + "%";
+    $("done-sub").textContent = "Du mestrede " + poolSize + " kort på " + total + " forsøg.";
+    $("done-title").textContent = acc >= 90 ? "Stærkt! 🎉" : acc >= 70 ? "Godt gået! 👍" : "Bliv ved 💪";
+    show("done");
+  }
+
+  // ---- Keyboard ----
+  document.addEventListener("keydown", (e) => {
+    if (!screens.quiz.classList.contains("hidden")) {
+      if (!revealed && e.key === "ArrowUp") {
+        e.preventDefault(); doReveal();
+      } else if (revealed) {
+        if (e.key === "ArrowRight" || e.key.toLowerCase() === "j") { e.preventDefault(); grade(true); }
+        else if (e.key === "ArrowLeft" || e.key.toLowerCase() === "f") { e.preventDefault(); grade(false); }
+      }
+    }
+  });
+
+  // ---- Wiring ----
+  $("start-btn").onclick = startSession;
+  $("exit-btn").onclick = () => { show("start"); updateMasteryLine(); };
+  $("again-btn").onclick = startSession;
+  $("back-btn").onclick = () => { show("start"); updateMasteryLine(); };
+
+  $("limit-chips").querySelectorAll(".chip").forEach((c) => {
+    c.onclick = () => {
+      selectedLimit = parseInt(c.dataset.limit, 10);
+      $("limit-chips").querySelectorAll(".chip").forEach((x) => x.classList.remove("on"));
+      c.classList.add("on");
+    };
+  });
+
+  $("reset-btn").onclick = () => {
+    if (confirm("Nulstil al fremgang? Dette kan ikke fortrydes.")) {
+      progress = {}; saveProgress(); updateMasteryLine();
+    }
+  };
+
+  // ---- Init ----
+  renderModeChips();
+  updateMasteryLine();
+  show("start");
+})();
+</script>
+</body>
+</html>

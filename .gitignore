@@ -1,0 +1,18 @@
+# PDF artikler
+*.pdf
+
+# Studienoter (personlige noter)
+studienoter/
+
+# Genererede datafiler (quiz.html indeholder allerede data)
+questions.js
+questions.json
+
+# Python hjælpescript
+extract_cards.py
+
+# macOS
+.DS_Store
+
+# Claude
+.claude/
